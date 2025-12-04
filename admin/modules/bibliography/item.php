@@ -398,27 +398,8 @@ if (isset($_POST['detail']) OR (isset($_GET['action']) AND $_GET['action'] == 'd
 
     if ($sysconf['index']['type'] == 'default' || (isset($_GET['searchby']) && $_GET['searchby'] == 'item')) {
         require LIB.'biblio_list.inc.php';
-        $title_field_idx = 1;
-        // callback function to show title and authors in datagrid
-        function showTitleAuthors($obj_db, $array_data)
-        {
-            global $title_field_idx;
-            // biblio author detail
-            $_biblio_q = $obj_db->query('SELECT b.title, a.author_name FROM biblio AS b
-                LEFT JOIN biblio_author AS ba ON b.biblio_id=ba.biblio_id
-                LEFT JOIN mst_author AS a ON ba.author_id=a.author_id
-                WHERE b.biblio_id='.$array_data[$title_field_idx]);
-            echo $obj_db->error;
-            $_authors = '';
-            while ($_biblio_d = $_biblio_q->fetch_row()) {
-                $_title = $_biblio_d[0];
-                $_authors .= $_biblio_d[1].' - ';
-            }
-            $_authors = substr_replace($_authors, '', -3);
-            $_output = '<div style="float: left;"><span class="title">'.$_title.'</span><div class="authors">'.$_authors.'</div></div>';
-            return $_output;
-        }
-
+        // Untuk tampilan daftar eksemplar berbasis item, kita cukup menampilkan judul langsung
+        // dari tabel `biblio` yang sudah di-LEFT JOIN, tanpa callback tambahan.
         /* ITEM LIST */
         // table spec
         $table_spec = 'item
@@ -431,21 +412,18 @@ if (isset($_POST['detail']) OR (isset($_GET['action']) AND $_GET['action'] == 'd
         if ($can_write) {
             $datagrid->setSQLColumn('item.item_id',
                 'item.item_code AS \''.__('Item Code').'\'',
-                'item.biblio_id AS \''.__('Title').'\'',
+                'biblio.title AS \''.__('Title').'\'',
                 'ct.coll_type_name AS \''.__('Collection Type').'\'',
                 'loc.location_name AS \''.__('Location').'\'',
                 'biblio.classification AS \''.__('Classification').'\'',
                 'item.last_update AS \''.__('Last Updated').'\'');
-            $datagrid->modifyColumnContent(2, 'callback{showTitleAuthors}');
-            $title_field_idx = 2;
         } else {
             $datagrid->setSQLColumn('item.item_code AS \''.__('Item Code').'\'',
-                'item.biblio_id AS \''.__('Title').'\'',
+                'biblio.title AS \''.__('Title').'\'',
                 'ct.coll_type_name AS \''.__('Collection Type').'\'',
                 'loc.location_name AS \''.__('Location').'\'',
                 'biblio.classification AS \''.__('Classification').'\'',
                 'item.last_update AS \''.__('Last Updated').'\'');
-            $datagrid->modifyColumnContent(1, 'callback{showTitleAuthors}');
         }
         $datagrid->setSQLorder('item.last_update DESC');
     } else {
