@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 01, 2025 at 11:37 PM
+-- Generation Time: Dec 03, 2025 at 05:56 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -66362,7 +66362,7 @@ INSERT INTO `member` (`member_id`, `member_name`, `gender`, `birth_date`, `membe
 ('2303039005', 'Odih Hidayat', 1, NULL, 1, 'Jl Puring Petanahan RT 04/ Rw 001 Kec.Puring Kab.Kebumen Jawa Tengah', 'TERHAPUS', 'odihihidayat48@gmail.com', 'Teknik Mesin', 'FTII', NULL, NULL, NULL, '089655687298', '0', '2023-07-29', '2023-07-29', '2024-07-29', 'PP 22-07-2024 by Arien ft', 0, NULL, NULL, NULL, '2023-07-29', '2024-07-22'),
 ('2203015129', 'Syaiful Yudha Platoteles', 1, NULL, 1, 'Jl. Cibulan 4 No.115 ', 'Boleh', 'splatoteles@gmail.com', 'Teknik Informatika', 'FTII', NULL, NULL, NULL, '089527564738', '0', '2024-02-18', '2024-02-18', '2025-02-18', 'PP 01-08-2024 ', 0, NULL, NULL, NULL, '2024-02-18', '2025-02-01'),
 ('2103025026', 'Muhammad Alviani', 1, NULL, 1, 'JL Cimande RT 04 RW 01 Caringin Bogor', 'Boleh', 'muhamadalviani32@gmail.com', 'Teknik Elektro', 'FTII', NULL, NULL, NULL, '085885710922', '0', '2024-01-08', '2024-01-08', '2025-01-08', 'PP 13-08-2024 by arien', 0, NULL, NULL, NULL, '2024-01-08', '2024-12-24'),
-('2103015109', 'Muhammad Adryan Hasbi', 1, '2003-09-06', 1, 'Jatinegara, Jakarta Timur', 'Boleh', 'rumahadryan@gmail.com', 'Teknik Informatika', 'FTII', NULL, NULL, '', '081319653949', '0', '2023-09-28', '2023-09-28', '2024-09-28', 'PP 28-08-2024 by arien', 0, '$2y$10$.3a67DDNIykvEFp2JuToTeiEN5xWnyEHt90HQpo.lHMV.8HN/1djK', '2025-12-02 01:15:32', '::1', '2023-09-28', '2025-12-01'),
+('2103015109', 'Muhammad Adryan Hasbi', 1, '2003-09-06', 1, 'Jatinegara, Jakarta Timur', 'Boleh', 'rumahadryan@gmail.com', 'Teknik Informatika', 'FTII', NULL, NULL, '', '081319653949', '0', '2023-09-28', '2023-09-28', '2024-09-28', 'PP 28-08-2024 by arien', 0, '$2y$10$.3a67DDNIykvEFp2JuToTeiEN5xWnyEHt90HQpo.lHMV.8HN/1djK', '2025-12-02 22:00:33', '::1', '2023-09-28', '2025-12-01'),
 ('2103015046', 'Fadhlina Shifa Hanum', 1, NULL, 1, '', 'Boleh', '', 'Teknik Informatika', 'FTII', NULL, NULL, NULL, '081299619494', '0', '2023-11-05', '2023-11-05', '2024-11-05', 'Member Baru', 0, NULL, NULL, NULL, '2023-11-05', '2024-09-05'),
 ('2103015089', 'Yenni Lutfhi Berliana', 1, NULL, 1, '', 'Boleh', '', 'Teknik Informatika', 'FTII', NULL, NULL, NULL, '0895352856178', '0', '2023-11-05', '2023-11-05', '2024-11-05', 'Member Baru', 0, NULL, NULL, NULL, '2023-11-05', '2024-09-05'),
 ('2103015071', 'Rhena Dwi Puspa', 1, NULL, 1, '', 'Boleh', '', 'Teknik Informatika', 'FTII', NULL, NULL, NULL, '081912072853', '0', '2023-11-05', '2023-11-05', '2024-11-05', 'Member baru', 0, NULL, NULL, NULL, '2023-11-05', '2024-09-05'),
@@ -80771,7 +80771,10 @@ INSERT INTO `system_log` (`log_id`, `log_type`, `id`, `log_location`, `sub_modul
 (12, 'member', '2103015109', 'Login', '', '', 'Login success for member 2103015109 from address ::1', '2025-12-02 01:01:55'),
 (13, 'staff', 'admin', 'Login', '', '', 'Login success for user admin from address ::1', '2025-12-02 01:13:10'),
 (14, 'staff', '1', 'bibliography', 'Item', 'Update', 'Admin update item data (FTII250064) with title (Mekatronika)', '2025-12-02 01:13:25'),
-(15, 'member', '2103015109', 'Login', '', '', 'Login success for member 2103015109 from address ::1', '2025-12-02 01:15:32');
+(15, 'member', '2103015109', 'Login', '', '', 'Login success for member 2103015109 from address ::1', '2025-12-02 01:15:32'),
+(16, 'member', '2103015109', 'Login', '', '', 'Login success for member 2103015109 from address ::1', '2025-12-02 22:00:33'),
+(17, 'member', 'rumahadryan@gmail.com', 'Login', '', '', 'Muhammad Adryan Hasbi Log Out from address ::1', '2025-12-02 22:49:21'),
+(18, 'staff', 'admin', 'Login', '', '', 'Login success for user admin from address ::1', '2025-12-03 11:46:03');
 
 -- --------------------------------------------------------
 
@@ -81559,7 +81562,7 @@ ALTER TABLE `stock_take`
 -- AUTO_INCREMENT for table `system_log`
 --
 ALTER TABLE `system_log`
-  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
+  MODIFY `log_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
 
 --
 -- AUTO_INCREMENT for table `user`
