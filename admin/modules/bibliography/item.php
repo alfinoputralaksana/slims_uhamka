@@ -229,12 +229,25 @@ if (!$in_pop_up) {
 	<div class="per_title">
     	<h2><?php echo __('Items'); ?></h2>
 	</div>
-	<div class="sub_section">
-	    <form name="search" action="<?php echo MWB; ?>bibliography/item.php" id="search" method="get"  class="form-inline"><?php echo __('Search'); ?>
-		    <input type="text" name="keywords" id="keywords" size="30" class="form-control col-md-3" />
-		    <select name="searchby" class="form-control col-md-2"><option value="item">Item</option><option value="others"><?php echo __('Others'); ?> </option></select>
-		    <input type="submit" id="doSearch" value="<?php echo __('Search'); ?>" class="s-btn btn btn-default" />
-	    </form>
+    <div class="sub_section">
+        <form name="search" action="<?php echo MWB; ?>bibliography/item.php" id="search" method="get"  class="form-inline"><?php echo __('Search'); ?>
+            <input type="text" name="keywords" id="keywords" size="30" class="form-control col-md-3" />
+            <select name="searchby" class="form-control col-md-2"><option value="item">Item</option><option value="others"><?php echo __('Others'); ?> </option></select>
+            <!-- Collection Type filter -->
+            <select name="collType" class="form-control col-md-2" style="margin-left:8px;">
+                <option value="0"><?php echo __('All Collection Types'); ?></option>
+                <?php
+                $ct_q = $dbs->query("SELECT coll_type_id, coll_type_name FROM mst_coll_type ORDER BY coll_type_name");
+                while (
+                    $ct_d = $ct_q->fetch_row()
+                ) {
+                    $sel = (isset($_GET['collType']) && (int)$_GET['collType'] == $ct_d[0]) ? ' selected' : '';
+                    echo '<option value="'.$ct_d[0].'"'.$sel.'>'.htmlspecialchars($ct_d[1]).'</option>';
+                }
+                ?>
+            </select>
+            <input type="submit" id="doSearch" value="<?php echo __('Search'); ?>" class="s-btn btn btn-default" />
+        </form>
     </div>
 </div>
 </div>
@@ -492,8 +505,22 @@ if (isset($_POST['detail']) OR (isset($_GET['action']) AND $_GET['action'] == 'd
         $biblio_list = new biblio_list($dbs, 20);
         $criteria = $biblio_list->setSQLcriteria($search_str);
     }
+    // build final SQL criteria including search criteria and collection type filter
+    $final_criteria = '';
     if (isset($criteria)) {
-        $datagrid->setSQLcriteria('('.$criteria['sql_criteria'].')');
+        $final_criteria = '('.$criteria['sql_criteria'].')';
+    }
+    if (isset($_GET['collType']) && (int)$_GET['collType'] > 0) {
+        $ctid = (int)$_GET['collType'];
+        $coll_cond = 'item.coll_type_id = '.$ctid;
+        if ($final_criteria) {
+            $final_criteria .= ' AND '.$coll_cond;
+        } else {
+            $final_criteria = $coll_cond;
+        }
+    }
+    if ($final_criteria) {
+        $datagrid->setSQLcriteria($final_criteria);
     }
 
     // set table and table header attributes

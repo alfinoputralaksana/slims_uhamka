@@ -70,9 +70,13 @@
 <body>
 
 <header id="header">
-    <nav id="mainMenu">
-        <?php echo $main_menu; ?>
-    </nav>
+  <nav id="mainMenu">
+    <?php
+    // Fallback OPAC link: ensure OPAC menu always available in header
+    echo '<a class="menu opac" href="'.SWB.'index.php" style="margin-right:8px; display:inline-block; vertical-align:middle;">' . __('OPAC') . '</a>';
+    echo $main_menu;
+    ?>
+  </nav>
 </header>
     
 <nav id="sidepan">

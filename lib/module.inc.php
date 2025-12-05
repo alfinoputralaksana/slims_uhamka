@@ -44,7 +44,8 @@ class module extends simbio
 
     public function __construct()
     {
-        $this->appended_first = '<li><a class="menu home#replaced#" href="index.php"><span>' . __('Home') . '</a></li><li><a class="menu opac" href="../index.php" title="' . __('View OPAC in New Window') . '" target="_blank"><span>' . __('OPAC') . '</span></a></li>';
+        // Add OPAC link to header menu — links to site front page (SWB) and opens in same tab
+        $this->appended_first = '<li><a class="menu home#replaced#" href="index.php"><span>' . __('Home') . '</a></li><li><a class="menu opac" href="'.SWB.'index.php" title="' . __('OPAC') . '"><span>' . __('OPAC') . '</span></a></li>';
         $this->appended_last = '<li><a class="menu logout" href="logout.php"><span>' . __('Logout') . '</span></a></li>';
     }
 
