@@ -94,16 +94,10 @@ class Visitor
             // Guest
             else
             {
-                // institution check for guest
-                if (empty(trim($_POST['institution'])))
-                {
-                    $this->institutionEmpty = true;
-                    return $this;
-                }
-
                 // default non member photos
                 $this->image = 'non_member.png';
-                $this->data = [ null, $memberId,trim($_POST['institution'])];
+                $institution = isset($_POST['institution']) && trim($_POST['institution']) !== '' ? trim($_POST['institution']) : null;
+                $this->data = [ null, $memberId, $institution ];
                 Plugins::getInstance()->execute('NON_MEMBER_ON_VISIT', ['data' => array_slice($this->data, 1)]);
             }
 

@@ -65,12 +65,7 @@ if (isset($_GET['select_lang'])) {
                     <input v-model="memberId" ref="memberId" autofocus type="text" class="form-control" id="exampleInputEmail1"
                            aria-describedby="emailHelp" placeholder="<?= __('Enter your member ID')?>">
                 </div>
-                <div class="form-group">
-                    <label for="exampleInputPassword1"><?= __('Institution')?></label>
-                    <input v-model="institution" type="text" class="form-control" id="exampleInputPassword1"
-                           placeholder="<?= __('Enter your institution')?>">
-                    <small id="emailHelp" class="form-text text-muted"><?= __('Enough fill your member ID if you are member of ').$sysconf['library_name']; ?></small>
-                </div>
+                <!-- Institution field removed: check-in now uses Member ID (or visitor name) only -->
                 <button type="submit" class="btn btn-primary btn-block"><?= __('Check In')?></button>
             </form>
         </div>
@@ -108,7 +103,6 @@ if (isset($_GET['select_lang'])) {
         data() {
             return {
                 memberId: '',
-                institution: '',
                 textInfo: '',
                 image: './images/persons/photo.png',
                 quotes: {},
@@ -148,7 +142,6 @@ if (isset($_GET['select_lang'])) {
                 let url = 'index.php?p=visitor<?= trim(isset($_GET['room']) ? '&room=' . simbio_security::xssFree($_GET['room']) : '')  ?>'
                 let data = new FormData()
                 data.append('memberID', this.memberId)
-                data.append('institution', this.institution)
                 data.append('counter', 1)
 
                 axios({
@@ -177,7 +170,6 @@ if (isset($_GET['select_lang'])) {
             },
             resetForm: function () {
                 this.memberId = ''
-                this.institution = ''
                 this.$refs.memberId.focus()
             },
             textToSpeech: function(message) {
