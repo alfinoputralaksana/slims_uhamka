@@ -452,35 +452,42 @@ if (isset($_POST['detail']) OR (isset($_GET['action']) AND $_GET['action'] == 'd
 
         /* ITEM LIST */
         // table spec
+        // join both search index and biblio table so we can fallback to biblio.title
         $table_spec = '(item
             LEFT JOIN mst_location AS loc ON item.location_id=loc.location_id
             LEFT JOIN mst_coll_type AS ct ON item.coll_type_id=ct.coll_type_id)
-            LEFT JOIN search_biblio AS `index` ON item.biblio_id=index.biblio_id';
+            LEFT JOIN search_biblio AS `index` ON item.biblio_id=`index`.biblio_id
+            LEFT JOIN biblio ON item.biblio_id=biblio.biblio_id';
 
         // create datagrid
         $datagrid = new simbio_datagrid();
         if ($can_write) {
-            $datagrid->setSQLColumn('item.item_id',
-                'item.item_code AS \''.__('Item Code').'\'',
-                'index.title AS \''.__('Title').'\'',
-                'index.author AS \''.__('Author').'\'',
-                'ct.coll_type_name AS \''.__('Collection Type').'\'',
-                'loc.location_name AS \''.__('Location').'\'',
-                #'index.classification AS \''.__('Classification').'\'',
-                'item.call_number AS \''.__('Call Number').'\'',
-                'item.last_update AS \''.__('Last Updated').'\'');
+            $cols = array(
+                'item.item_id',
+                "item.item_code AS '" . __('Item Code') . "'",
+                "COALESCE(`index`.title, biblio.title) AS '" . __('Title') . "'",
+                "COALESCE(`index`.author, '') AS '" . __('Author') . "'",
+                "ct.coll_type_name AS '" . __('Collection Type') . "'",
+                "loc.location_name AS '" . __('Location') . "'",
+                "biblio.classification AS '" . __('Classification') . "'",
+                "item.last_update AS '" . __('Last Updated') . "'"
+            );
+            call_user_func_array(array($datagrid, 'setSQLColumn'), $cols);
             $datagrid->invisible_fields = array(2);
             $title_field_idx = 2;
             $datagrid->modifyColumnContent(2, 'callback{showTitleAuthors}');
         } else {
-            $datagrid->setSQLColumn('item.item_code AS \''.__('Item Code').'\'',
-                'index.title AS \''.__('Title').'\'',
-                'index.author AS \''.__('Author').'\'',
-                'ct.coll_type_name AS \''.__('Collection Type').'\'',
-                'loc.location_name AS \''.__('Location').'\'',
-                #'index.classification AS \''.__('Classification').'\'',
-                'item.call_number AS \''.__('Call Number').'\'',
-                'item.last_update AS \''.__('Last Updated').'\'');
+            $cols = array(
+                "item.item_code AS '" . __('Item Code') . "'",
+                "COALESCE(`index`.title, biblio.title) AS '" . __('Title') . "'",
+                "COALESCE(`index`.author, '') AS '" . __('Author') . "'",
+                "ct.coll_type_name AS '" . __('Collection Type') . "'",
+                "loc.location_name AS '" . __('Location') . "'",
+                // 'index.classification' intentionally omitted (kept as comment)
+                "item.call_number AS '" . __('Call Number') . "'",
+                "item.last_update AS '" . __('Last Updated') . "'"
+            );
+            call_user_func_array(array($datagrid, 'setSQLColumn'), $cols);
             $datagrid->invisible_fields = array(2);
             $title_field_idx = 1;
             $datagrid->modifyColumnContent(1, 'callback{showTitleAuthors}');

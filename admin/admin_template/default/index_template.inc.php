@@ -72,8 +72,7 @@
 <header id="header">
   <nav id="mainMenu">
     <?php
-    // Fallback OPAC link: ensure OPAC menu always available in header
-    echo '<a class="menu opac" href="'.SWB.'index.php" style="margin-right:8px; display:inline-block; vertical-align:middle;">' . __('OPAC') . '</a>';
+    // Fallback OPAC link removed — use main menu for OPAC link if present
     echo $main_menu;
     ?>
   </nav>

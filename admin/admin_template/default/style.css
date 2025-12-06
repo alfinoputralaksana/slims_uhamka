@@ -1,13 +1,13 @@
 @import "css/font-awesome.min.css";
 @font-face {
   font-family: "Quicksand";
-  src: url('./fonts/Quicksand/Quicksand-Regular.ttf') format('truetype');
+  src: url("./fonts/Quicksand/Quicksand-Regular.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
 }
 @font-face {
   font-family: "Quicksand";
-  src: url('./fonts/Quicksand/Quicksand-Bold.ttf') format('truetype');
+  src: url("./fonts/Quicksand/Quicksand-Bold.ttf") format("truetype");
   font-weight: 700;
   font-style: bold;
 }
@@ -15,7 +15,7 @@
 Local Reset
 --------------------*/
 body {
-  font: 10pt/1.8 'Quicksand', sans-serif;
+  font: 10pt/1.8 "Quicksand", sans-serif;
   background: #ffffff;
   color: #000000;
 }
@@ -25,7 +25,7 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: 'Quicksand', sans-serif;
+  font-family: "Quicksand", sans-serif;
   font-weight: normal;
 }
 a {
@@ -142,7 +142,7 @@ h6 {
   background: #404040;
 }
 #cboxTitle {
-  font: 10pt/1.8 'Quicksand', sans-serif;
+  font: 10pt/1.8 "Quicksand", sans-serif;
   font-weight: bold;
   padding: 15px 0;
   background: #000000;
@@ -228,22 +228,22 @@ animate
 }
 .extendLink:before {
   font-size: 16pt;
-  font-family: 'FontAwesome';
-  content: '\f055';
+  font-family: "FontAwesome";
+  content: "\f055";
 }
 .trashLink:before {
   font-size: 16pt;
-  font-family: 'FontAwesome';
-  content: '\f014';
+  font-family: "FontAwesome";
+  content: "\f014";
 }
 .returnLink:before {
   font-size: 16pt;
-  font-family: 'FontAwesome';
-  content: '\f18e';
+  font-family: "FontAwesome";
+  content: "\f18e";
 }
 .addSubscription:before {
-  font-family: 'FontAwesome';
-  content: '\f0fe';
+  font-family: "FontAwesome";
+  content: "\f0fe";
   font-size: 16pt;
   color: #276897;
 }
@@ -330,7 +330,7 @@ buttton
 .editLink:before {
   content: "\f14b";
   font-size: 16pt;
-  font-family: 'FontAwesome';
+  font-family: "FontAwesome";
   line-height: 1.4;
 }
 .action_button {
@@ -398,7 +398,7 @@ buttton
   color: #ffffff;
 }
 .calendarLink:before {
-  font-family: 'FontAwesome';
+  font-family: "FontAwesome";
   content: "\f073";
   font-size: 16pt;
 }
@@ -552,52 +552,52 @@ buttton
   line-height: 24px;
 }
 .c1 {
-  color: #3E966E !important;
+  color: #3e966e !important;
 }
 .c6 {
-  color: #3E966E !important;
+  color: #3e966e !important;
 }
 .c11 {
-  color: #3E966E !important;
+  color: #3e966e !important;
 }
 .c16 {
-  color: #3E966E !important;
+  color: #3e966e !important;
 }
 .c2 {
-  color: #F36C32 !important;
+  color: #f36c32 !important;
 }
 .c7 {
-  color: #F36C32 !important;
+  color: #f36c32 !important;
 }
 .c12 {
-  color: #F36C32 !important;
+  color: #f36c32 !important;
 }
 .c17 {
-  color: #F36C32 !important;
+  color: #f36c32 !important;
 }
 .c3 {
-  color: #2A7BCC !important;
+  color: #2a7bcc !important;
 }
 .c8 {
-  color: #2A7BCC !important;
+  color: #2a7bcc !important;
 }
 .c13 {
-  color: #2A7BCC !important;
+  color: #2a7bcc !important;
 }
 .c18 {
-  color: #2A7BCC !important;
+  color: #2a7bcc !important;
 }
 .c4 {
-  color: #7C378A !important;
+  color: #7c378a !important;
 }
 .c9 {
-  color: #7C378A !important;
+  color: #7c378a !important;
 }
 .c14 {
-  color: #7C378A !important;
+  color: #7c378a !important;
 }
 .c19 {
-  color: #7C378A !important;
+  color: #7c378a !important;
 }
 .c5 {
   color: #333333 !important;
@@ -881,16 +881,22 @@ header
   margin: 0;
   position: relative;
   padding: 15px;
-  font-family: 'Quicksand', sans-serif;
+  font-family: "Quicksand", sans-serif;
   transition: all 0.25s ease;
   font-weight: 700;
   font-size: 10pt;
+  /* unify OPAC with other menu items: use inline-flex so vertical centering works */
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  /* small right gap between items (keeps OPAC spacing tidy) */
+  margin-right: 8px;
 }
 #mainMenu a:after {
   left: 0;
   opacity: 0;
   height: 1em;
-  content: '';
+  content: "";
   width: 100%;
   position: absolute;
   display: inline-block;
@@ -925,7 +931,9 @@ header
   text-align: right;
 }
 .opac {
-  display: none;
+  /* OPAC uses same layout as other menu anchors; keep inline-flex */
+  display: inline-flex;
+  align-items: center;
 }
 .menuBox {
   position: relative;
@@ -974,7 +982,7 @@ header
 }
 .panel-title {
   font-size: 24px;
-  color: #459CBD;
+  color: #459cbd;
 }
 .col-lg-4 .panel {
   background-color: #fff;
@@ -1133,7 +1141,7 @@ sidebar
   top: 0;
   left: 0;
   z-index: 0;
-  content: '';
+  content: "";
   height: 940px;
   position: absolute;
   width: 225px;
@@ -1148,7 +1156,7 @@ sidebar
   padding: 3px 10px;
   position: relative;
   font-size: 10pt;
-  font-family: 'Quicksand', sans-serif;
+  font-family: "Quicksand", sans-serif;
 }
 #sidepan .subMenuHeader {
   padding-left: 16px;
@@ -1228,17 +1236,17 @@ table {
 .dataListHeader a {
   white-space: nowrap;
 }
-.dataListHeader a[href*='ASC']:after,
-.dataListHeader a[href*='DESC']:after {
-  font-family: 'FontAwesome';
+.dataListHeader a[href*="ASC"]:after,
+.dataListHeader a[href*="DESC"]:after {
+  font-family: "FontAwesome";
   content: "\f0d8";
   padding-left: 3px;
   font-size: 12px;
 }
-.dataListHeader a[href*='ASC']:after {
+.dataListHeader a[href*="ASC"]:after {
   content: "\f0d8";
 }
-.dataListHeader a[href*='DESC']:after {
+.dataListHeader a[href*="DESC"]:after {
   content: "\f0d7";
 }
 #mainForm > table {
@@ -1277,7 +1285,7 @@ table {
   top: 0;
   left: 0;
   z-index: -2;
-  content: '';
+  content: "";
   height: 174px;
   position: absolute;
   width: 225px;
@@ -1290,7 +1298,7 @@ table {
   top: 0;
   left: 0;
   z-index: -1;
-  content: '';
+  content: "";
   height: 74px;
   position: absolute;
   width: 225px;
@@ -1448,10 +1456,12 @@ button.prev-btn {
   font-weight: bold;
 }
 
-pre.sf-dump, pre.sf-dump .sf-dump-default {
+pre.sf-dump,
+pre.sf-dump .sf-dump-default {
   z-index: 0 !important;
 }
 
-input[id*='simbio-checkbox-'], label[for*='simbio-checkbox-'] {
+input[id*="simbio-checkbox-"],
+label[for*="simbio-checkbox-"] {
   cursor: pointer !important;
 }
