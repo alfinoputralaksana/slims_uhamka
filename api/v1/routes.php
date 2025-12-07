@@ -23,6 +23,7 @@ require __DIR__ . '/controllers/MemberController.php';
 require __DIR__ . '/controllers/SubjectController.php';
 require __DIR__ . '/controllers/ItemController.php';
 require __DIR__ . '/controllers/LoanController.php';
+require __DIR__ . '/controllers/VisitorController.php';
 
 /*----------  Create router object  ----------*/
 $router = new Router($sysconf, $dbs);
@@ -40,12 +41,28 @@ $router->map('GET', '/biblio/coll_type/[*:coll_type]', 'BiblioController@getByCo
 
 /*----------  Admin  ----------*/
 $router->map('GET', '/biblio/total/all', 'BiblioController@getTotalAll');
+$router->map('GET', '/biblio/total/with-exemplar', 'BiblioController@getTotalWithExemplar');
+$router->map('GET', '/biblio/distribution/gmd', 'BiblioController@getDistributionByGmd');
+$router->map('GET', '/biblio/distribution/subject', 'BiblioController@getDistributionBySubject');
 $router->map('GET', '/item/total/all', 'ItemController@getTotalAll');
 $router->map('GET', '/item/total/lent', 'ItemController@getTotalLent');
 $router->map('GET', '/item/total/available', 'ItemController@getTotalAvailable');
+$router->map('GET', '/item/total/without-title', 'ItemController@getTotalWithoutTitle');
+$router->map('GET', '/member/total/all', 'MemberController@getTotalAll');
+$router->map('GET', '/member/total/active', 'MemberController@getTotalActive');
 $router->map('GET', '/loan/summary', 'LoanController@getSummary');
+$router->map('GET', '/loan/total/transactions', 'LoanController@getTotalTransactions');
+$router->map('GET', '/loan/total/active-transactions', 'LoanController@getTotalActiveTransactions');
 $router->map('GET', '/loan/getdate/[*:start_date]', 'LoanController@getDate');
 $router->map('GET', '/loan/summary/[*:date]', 'LoanController@getSummaryDate');
+$router->map('GET', '/loan/progress/[*:year]', 'LoanController@getLoanProgressByMonth');
+$router->map('GET', '/visitor/total/all', 'VisitorController@getTotalAll');
+$router->map('GET', '/visitor/total/today', 'VisitorController@getTotalToday');
+$router->map('GET', '/visitor/total/month', 'VisitorController@getTotalThisMonth');
+$router->map('GET', '/visitor/total/year', 'VisitorController@getTotalThisYear');
+$router->map('GET', '/visitor/by-month/[*:year]', 'VisitorController@getByMonth');
+$router->map('GET', '/visitor/by-day/[*:days]', 'VisitorController@getByDay');
+$router->map('GET', '/visitor/by-member-type', 'VisitorController@getByMemberType');
 
 /*----------  Custom route based on hook plugin  ----------*/
 \SLiMS\Plugins::getInstance()->execute('custom_api_route', ['router' => $router]);

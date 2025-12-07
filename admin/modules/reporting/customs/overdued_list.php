@@ -203,7 +203,13 @@ if (!$reportView) {
         while ($ovd_title_d = $ovd_title_q->fetch_assoc()) {
 
             //calculate Fines
-            $overdue_days = $circulation->countOverdueValue($ovd_title_d['loan_id'], date('Y-m-d'))['days'];
+            $overdue_result = $circulation->countOverdueValue($ovd_title_d['loan_id'], date('Y-m-d'));
+            // Check if result is valid and has 'days' key
+            if ($overdue_result && is_array($overdue_result) && isset($overdue_result['days'])) {
+                $overdue_days = $overdue_result['days'];
+            } else {
+                $overdue_days = 0;
+            }
             // because SLiMS have a grace periode feature in circulation modules,
             // make sure $overdue_days is numeric or not, if not then set it to 0
             // or if its bool then cast to integer

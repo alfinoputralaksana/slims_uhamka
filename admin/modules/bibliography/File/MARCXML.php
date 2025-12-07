@@ -38,7 +38,33 @@
  * @example   marc_yaz.php Pretty print a MARC record retrieved through the PECL yaz extension
  */
 
-require_once 'PEAR/Exception.php';
+// PEAR_Exception should already be loaded by File/MARC.php, but ensure it exists
+if (!class_exists('PEAR_Exception')) {
+    // Try to find PEAR/Exception.php in include_path
+    $pearPaths = explode(PATH_SEPARATOR, get_include_path());
+    foreach ($pearPaths as $path) {
+        $pearExceptionPath = rtrim($path, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'PEAR' . DIRECTORY_SEPARATOR . 'Exception.php';
+        if (file_exists($pearExceptionPath)) {
+            @include_once $pearExceptionPath;
+            break;
+        }
+    }
+    
+    // If PEAR_Exception still doesn't exist, create a simple fallback
+    if (!class_exists('PEAR_Exception')) {
+        class PEAR_Exception extends Exception
+        {
+            public function __construct($message = '', $code = 0, Exception $previous = null)
+            {
+                if (version_compare(PHP_VERSION, '5.3.0', '<')) {
+                    parent::__construct($message, (int) $code);
+                } else {
+                    parent::__construct($message, (int) $code, $previous);
+                }
+            }
+        }
+    }
+}
 require_once MDLBS . 'bibliography/File/MARCBASE.php';
 require_once MDLBS . 'bibliography/File/MARC.php';
 require_once MDLBS . 'bibliography/File/MARC/Record.php';

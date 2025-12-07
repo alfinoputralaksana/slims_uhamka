@@ -62,4 +62,20 @@ class MemberController extends Controller
 
         parent::withJson($return);
     }
+
+    public function getTotalAll()
+    {
+        $query = $this->db->query("SELECT COUNT(member_id) FROM member");
+        parent::withJson([
+            'data' => ($query->fetch_row())[0]
+        ]);
+    }
+
+    public function getTotalActive()
+    {
+        $query = $this->db->query("SELECT COUNT(DISTINCT member_id) FROM loan WHERE is_lent=1 AND is_return=0");
+        parent::withJson([
+            'data' => ($query->fetch_row())[0]
+        ]);
+    }
 }

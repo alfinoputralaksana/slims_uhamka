@@ -57,13 +57,14 @@ if ($_SESSION['uid'] != 1) {
     }
 }
 
-$marcExtRequirement = [];
-if (!Extension::forFeature('MARC')->isFulfilled($marcExtRequirement)) {
-  die('<div class="errorBox">' . (sprintf(__('Feature MARC needs some PHP extension such as %s'), implode(',', $marcExtRequirement))) . '</div>');
+// Check if XML/SimpleXML extension is available (required for MARC SRU)
+if (!\Marc\XMLParser::isSupport()) {
+  die('<div class="errorBox">'.__('Extension XML/SimpleXML is not enabled. Please enable php-xml extension in your PHP configuration.').'</div>');
 }
 
-if (!\Marc\XMLParser::isSupport()) {
-  die('<div class="errorBox">'.__('Extension XML is not enabled').'</div>');
+// Check if XML extension is loaded
+if (!extension_loaded('xml')) {
+  die('<div class="errorBox">'.__('PHP XML extension is required for MARC SRU service. Please enable php-xml extension.').'</div>');
 }
 
 // get servers
@@ -307,44 +308,450 @@ if (isset($_POST['saveZ']) AND isset($_SESSION['marcresult'])) {
   unset($_SESSION['marcresult']);
 }
 
+// Handle proxy request untuk Perpusnas (jika client-side fetch gagal)
+if (isset($_GET['perpusnas_proxy']) && isset($_GET['url'])) {
+  $proxyUrl = urldecode($_GET['url']);
+  
+  // Validasi bahwa URL adalah dari Perpusnas
+  if (strpos($proxyUrl, 'perpusnas.go.id') === false && strpos($proxyUrl, 'opac.perpusnas.go.id') === false) {
+    header('Content-Type: application/json');
+    echo json_encode(['error' => 'Invalid URL']);
+    exit();
+  }
+  
+  // Coba dengan curl dengan header lengkap
+  if (function_exists('curl_init')) {
+    $ch = curl_init();
+    curl_setopt($ch, CURLOPT_URL, $proxyUrl);
+    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 30);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
+    curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36');
+    curl_setopt($ch, CURLOPT_HTTPHEADER, [
+      'Accept: application/xml, text/xml, */*;q=0.9',
+      'Accept-Language: id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7',
+      'Accept-Encoding: gzip, deflate',
+      'Referer: https://opac.perpusnas.go.id/',
+      'Origin: https://opac.perpusnas.go.id',
+      'Connection: keep-alive',
+      'Upgrade-Insecure-Requests: 1',
+      'Cache-Control: max-age=0'
+    ]);
+    curl_setopt($ch, CURLOPT_ENCODING, 'gzip, deflate');
+    
+    $content = curl_exec($ch);
+    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlError = curl_error($ch);
+    curl_close($ch);
+    
+    if ($content === false || !empty($curlError)) {
+      header('Content-Type: application/json');
+      echo json_encode(['error' => 'Curl error: ' . $curlError]);
+      exit();
+    }
+    
+    if ($httpCode == 403) {
+      header('Content-Type: application/json');
+      echo json_encode(['error' => '403 Forbidden - Server Perpusnas menolak akses dari IP server ini']);
+      exit();
+    }
+    
+    if ($httpCode != 200) {
+      header('Content-Type: application/json');
+      echo json_encode(['error' => 'HTTP ' . $httpCode]);
+      exit();
+    }
+    
+    header('Content-Type: application/xml; charset=utf-8');
+    echo $content;
+    exit();
+  } else {
+    header('Content-Type: application/json');
+    echo json_encode(['error' => 'cURL extension not available']);
+    exit();
+  }
+}
+
+// Handle XML data dari client-side fetch (untuk Perpusnas)
+if (isset($_POST['perpusnas_xml']) && isset($_POST['perpusnas_url'])) {
+  // Simpan XML dari client ke temporary file untuk diproses
+  $xmlContent = trim($_POST['perpusnas_xml']);
+  
+  // Validasi bahwa content tidak kosong
+  if (empty($xmlContent)) {
+    echo '<div class="errorBox">' . __('XML yang diterima dari browser kosong.') . '</div>';
+    exit();
+  }
+  
+  // Cek apakah ini JSON error (dari proxy yang gagal)
+  if (substr($xmlContent, 0, 1) === '{' || substr($xmlContent, 0, 1) === '[') {
+    $jsonData = json_decode($xmlContent, true);
+    if ($jsonData && isset($jsonData['error'])) {
+      echo '<div class="errorBox">' . __('Error dari proxy: ') . htmlspecialchars($jsonData['error']) . '</div>';
+      exit();
+    }
+  }
+  
+  // Validasi bahwa ini XML (harus dimulai dengan < atau <?xml)
+  if (strpos($xmlContent, '<?xml') !== 0 && strpos($xmlContent, '<') !== 0) {
+    // Coba cari tag XML di dalam string
+    if (strpos($xmlContent, '<collection') === false && strpos($xmlContent, '<record') === false && strpos($xmlContent, '<srw:') === false) {
+      $preview = substr($xmlContent, 0, 300);
+      echo '<div class="errorBox">' . __('Response bukan XML yang valid. Mungkin server mengembalikan error page. Preview: ') . '<pre>' . htmlspecialchars($preview) . '</pre></div>';
+      exit();
+    }
+  }
+  
+  // Validasi XML dengan simplexml_load_string
+  libxml_use_internal_errors(true);
+  libxml_clear_errors();
+  $testXml = @simplexml_load_string($xmlContent);
+  if ($testXml === false) {
+    $errors = libxml_get_errors();
+    $errorMessages = array();
+    foreach ($errors as $error) {
+      $errorMessages[] = trim($error->message);
+    }
+    libxml_clear_errors();
+    $errorMsg = !empty($errorMessages) ? implode('; ', array_unique($errorMessages)) : __('Unknown XML parsing error');
+    $preview = substr($xmlContent, 0, 500);
+    echo '<div class="errorBox">' . __('XML tidak valid. Error: ') . htmlspecialchars($errorMsg) . '<br><small>Preview (500 karakter pertama):</small><pre>' . htmlspecialchars($preview) . '</pre></div>';
+    exit();
+  }
+  
+  $tempDir = sys_get_temp_dir();
+  $tempFile = $tempDir . DS . 'perpusnas_' . uniqid() . '.xml';
+  
+  // Pastikan directory writable
+  if (!is_writable($tempDir)) {
+    $tempFile = UPLOAD . 'temp' . DS . 'perpusnas_' . uniqid() . '.xml';
+    if (!is_dir(UPLOAD . 'temp')) {
+      @mkdir(UPLOAD . 'temp', 0755, true);
+    }
+  }
+  
+  // Simpan XML yang sudah divalidasi
+  file_put_contents($tempFile, $xmlContent);
+  
+  // Simpan path file ke session untuk diproses nanti
+  $_SESSION['perpusnas_xml_file'] = $tempFile;
+  $_SESSION['perpusnas_xml_processed'] = true;
+  
+  // Redirect untuk memproses
+  header('Location: ' . $_SERVER['PHP_SELF'] . '?keywords=processed&marc_SRU_source=' . urlencode($_POST['perpusnas_url']));
+  exit();
+}
+
 // Search
-if (isset($_GET['keywords'])) {
+if (isset($_GET['keywords']) || isset($_SESSION['perpusnas_xml_processed'])) {
 
-  if (empty($zserver)) die('<div class="errorBox">'. __('Current Marc SRU address is not register in database!') .'</div>');
+  if (empty($zserver) && !isset($_SESSION['perpusnas_xml_processed'])) {
+    die('<div class="errorBox">'. __('Current Marc SRU address is not register in database!') .'</div>');
+  }
 
-  $source = trim($_GET['marc_SRU_source']);
-  $index = trim($_GET['index']);
-  $keywords = urlencode(trim($_GET['keywords']));
+  $source = trim($_GET['marc_SRU_source'] ?? '');
+  $index = trim($_GET['index'] ?? '0');
+  $keywords = isset($_GET['keywords']) ? urlencode(trim($_GET['keywords'])) : '';
 
-  if (!$keywords) {
+  if (!$keywords && !isset($_SESSION['perpusnas_xml_processed'])) {
     echo '<div class="errorBox">' . __('No Keywords Supplied!') . '</div>';
     exit();
   }
 
   $_SESSION['marcresult'] = array();
 
-  if (preg_match('/pnri|perpusnas/', $_GET['marc_SRU_source'])) {
-    switch ($index) {
-      case 'bath.name':
-        $index = 'author';
-        break;
-
-      default:
-        $index = 'title';
-        break;
+  // Jika ini dari client-side fetch, gunakan file XML yang sudah ada
+  if (isset($_SESSION['perpusnas_xml_processed']) && isset($_SESSION['perpusnas_xml_file'])) {
+    $tempFile = $_SESSION['perpusnas_xml_file'];
+    if (file_exists($tempFile)) {
+      // Baca dan validasi file sebelum parsing
+      $fileContent = file_get_contents($tempFile);
+      if (empty($fileContent) || trim($fileContent) === '') {
+        @unlink($tempFile);
+        unset($_SESSION['perpusnas_xml_processed']);
+        unset($_SESSION['perpusnas_xml_file']);
+        echo '<div class="errorBox">' . __('File XML kosong atau tidak valid.') . '</div>';
+        exit();
+      }
+      
+      // Cek apakah ini JSON error
+      $fileContent = trim($fileContent);
+      if (substr($fileContent, 0, 1) === '{' || substr($fileContent, 0, 1) === '[') {
+        $jsonData = json_decode($fileContent, true);
+        if ($jsonData && isset($jsonData['error'])) {
+          @unlink($tempFile);
+          unset($_SESSION['perpusnas_xml_processed']);
+          unset($_SESSION['perpusnas_xml_file']);
+          echo '<div class="errorBox">' . __('Error dari proxy: ') . htmlspecialchars($jsonData['error']) . '</div>';
+          exit();
+        }
+      }
+      
+      // Validasi bahwa ini XML
+      if (strpos($fileContent, '<?xml') !== 0 && strpos($fileContent, '<') !== 0) {
+        if (strpos($fileContent, '<collection') === false && strpos($fileContent, '<record') === false) {
+          @unlink($tempFile);
+          unset($_SESSION['perpusnas_xml_processed']);
+          unset($_SESSION['perpusnas_xml_file']);
+          $preview = substr($fileContent, 0, 200);
+          echo '<div class="errorBox">' . __('File bukan XML yang valid. Preview: ') . htmlspecialchars($preview) . '</div>';
+          exit();
+        }
+      }
+      
+      try {
+        $marc = new \Marc\XMLParser($tempFile, 'file');
+        @unlink($tempFile); // Hapus temp file
+      } catch (\Exception $e) {
+        @unlink($tempFile);
+        unset($_SESSION['perpusnas_xml_processed']);
+        unset($_SESSION['perpusnas_xml_file']);
+        echo '<div class="errorBox">' . __('Error parsing XML: ') . htmlspecialchars($e->getMessage()) . '</div>';
+        exit();
+      }
     }
-    $request = $zserver . '?operation=searchRetrieve&'.$index.'='.$keywords.'&startRecord=1&maximumRecords='.$max_record.'&maxitem='.$max_record;
-  } else {
-    if ($_GET['index'] != 0) {
-      $index = trim($_GET['index']).' any ';
-      $keywords = urlencode($index.'"'.trim($_GET['keywords'].'"'));
-    } else {
-      $keywords = urlencode('"'.trim($_GET['keywords']).'"');
-    }
-    $request = $zserver.'?version=1.1&operation=searchRetrieve&query='.$keywords.'&startRecord=1&maximumRecords='.$max_record.'&maxitem='.$max_record;
+    unset($_SESSION['perpusnas_xml_processed']);
+    unset($_SESSION['perpusnas_xml_file']);
   }
-
-  $marc = new \Marc\XMLParser($request);
+  
+  // Jika belum ada MARC (bukan dari client-side), buat baru
+  if (!isset($marc)) {
+    if (preg_match('/pnri|perpusnas/', $_GET['marc_SRU_source'] ?? '')) {
+      // Format khusus untuk Perpusnas sesuai dokumentasi INLISLITE SRU versi 1.0
+      // Dokumentasi: operation=searchretrieve (lowercase), parameter langsung
+      $keywords = trim($_GET['keywords']);
+      
+      // Mapping index sesuai dokumentasi Perpusnas
+      $perpusnasIndex = 'title'; // default
+      switch ($index) {
+        case 'bath.isbn':
+          // Perpusnas tidak punya parameter isbn langsung, gunakan title
+          $perpusnasIndex = 'title';
+          break;
+        case 'bath.name':
+          $perpusnasIndex = 'author';
+          break;
+        case 'dc.title':
+        case '0':
+        default:
+          $perpusnasIndex = 'title';
+          break;
+      }
+      
+      // Format URL sesuai dokumentasi Perpusnas:
+      // operation=searchretrieve (lowercase, bukan searchRetrieve)
+      // Parameter langsung: title=, author=, dll
+      // xmlformat=marc21 untuk format output
+      $request = $zserver . '?operation=searchretrieve&' . $perpusnasIndex . '=' . urlencode($keywords) . '&xmlformat=marc21';
+      
+      // Untuk Perpusnas, gunakan client-side fetch karena server membatasi server-side
+      // JavaScript akan fetch dari browser, lalu kirim XML ke server
+      echo '<div class="infoBox">' . __('Mengambil data dari Perpusnas melalui browser...') . '</div>';
+      echo '<div id="perpusnas-loading" style="text-align: center; padding: 20px;">
+              <p>' . __('Memuat data dari server Perpusnas...') . '</p>
+              <div class="spinner-border" role="status">
+                <span class="sr-only">Loading...</span>
+              </div>
+            </div>';
+      ?>
+      <script>
+      (function() {
+        var requestUrl = '<?php echo htmlspecialchars($request, ENT_QUOTES); ?>';
+        var loadingEl = document.getElementById('perpusnas-loading');
+        
+        function submitXML(xmlText) {
+          // Kirim XML ke server untuk diproses
+          var form = document.createElement('form');
+          form.method = 'POST';
+          form.action = '<?php echo $_SERVER['PHP_SELF']; ?>';
+          
+          var xmlInput = document.createElement('input');
+          xmlInput.type = 'hidden';
+          xmlInput.name = 'perpusnas_xml';
+          xmlInput.value = xmlText;
+          form.appendChild(xmlInput);
+          
+          var urlInput = document.createElement('input');
+          urlInput.type = 'hidden';
+          urlInput.name = 'perpusnas_url';
+          urlInput.value = requestUrl;
+          form.appendChild(urlInput);
+          
+          document.body.appendChild(form);
+          form.submit();
+        }
+        
+        function showError(message) {
+          loadingEl.innerHTML = 
+            '<div class="errorBox">' +
+            '<?php echo __('Error mengambil data dari Perpusnas:'); ?> ' + message + 
+            '<br><small><?php echo __('Pastikan koneksi internet aktif dan coba refresh halaman.'); ?></small>' +
+            '<br><small><?php echo __('Atau coba akses URL ini langsung di browser: '); ?><a href="' + requestUrl + '" target="_blank">' + requestUrl + '</a></small>' +
+            '</div>';
+        }
+        
+        // Coba dengan fetch API dulu
+        fetch(requestUrl, {
+          method: 'GET',
+          mode: 'cors',
+          credentials: 'omit',
+          headers: {
+            'Accept': 'application/xml, text/xml, */*',
+            'Accept-Language': 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7'
+          }
+        })
+        .then(function(response) {
+          // Cek content-type
+          var contentType = response.headers.get('content-type') || '';
+          if (contentType.indexOf('application/json') !== -1) {
+            // Ini JSON error, bukan XML
+            return response.json().then(function(jsonData) {
+              throw new Error(jsonData.error || 'Server mengembalikan JSON error');
+            });
+          }
+          
+          if (!response.ok) {
+            throw new Error('HTTP ' + response.status + ': ' + response.statusText);
+          }
+          return response.text();
+        })
+        .then(function(xmlText) {
+          if (!xmlText || xmlText.trim().length === 0) {
+            throw new Error('Response kosong dari server');
+          }
+          
+          // Validasi bahwa ini XML, bukan JSON error
+          var trimmed = xmlText.trim();
+          if (trimmed.charAt(0) === '{' || trimmed.charAt(0) === '[') {
+            try {
+              var jsonData = JSON.parse(trimmed);
+              if (jsonData.error) {
+                throw new Error('Server mengembalikan JSON error: ' + jsonData.error);
+              }
+            } catch(e) {
+              // Bukan JSON, lanjutkan
+            }
+          }
+          
+          // Validasi minimal bahwa ini XML
+          if (trimmed.indexOf('<?xml') !== 0 && trimmed.indexOf('<') !== 0) {
+            if (trimmed.indexOf('<collection') === -1 && trimmed.indexOf('<record') === -1 && trimmed.indexOf('<srw:') === -1) {
+              throw new Error('Response bukan XML yang valid. Preview: ' + trimmed.substring(0, 200));
+            }
+          }
+          
+          submitXML(xmlText);
+        })
+        .catch(function(error) {
+          // Jika fetch gagal, coba dengan XMLHttpRequest
+          console.log('Fetch API gagal, mencoba XMLHttpRequest...', error);
+          
+          var xhr = new XMLHttpRequest();
+          xhr.open('GET', requestUrl, true);
+          xhr.setRequestHeader('Accept', 'application/xml, text/xml, */*');
+          xhr.setRequestHeader('Accept-Language', 'id-ID,id;q=0.9,en-US;q=0.8,en;q=0.7');
+          xhr.timeout = 30000;
+          
+          xhr.onload = function() {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              if (xhr.responseText && xhr.responseText.trim().length > 0) {
+                // Validasi bahwa ini XML, bukan JSON
+                var trimmed = xhr.responseText.trim();
+                if (trimmed.charAt(0) === '{' || trimmed.charAt(0) === '[') {
+                  try {
+                    var jsonData = JSON.parse(trimmed);
+                    if (jsonData.error) {
+                      showError('Server mengembalikan JSON error: ' + jsonData.error);
+                      return;
+                    }
+                  } catch(e) {
+                    // Bukan JSON, lanjutkan
+                  }
+                }
+                submitXML(xhr.responseText);
+              } else {
+                showError('Response kosong dari server (status: ' + xhr.status + ')');
+              }
+            } else {
+              showError('HTTP ' + xhr.status + ': ' + xhr.statusText);
+            }
+          };
+          
+          xhr.onerror = function() {
+            // Jika XMLHttpRequest juga gagal, coba proxy server-side
+            console.log('XMLHttpRequest gagal, mencoba proxy server-side...');
+            
+            var proxyUrl = '<?php echo $_SERVER['PHP_SELF']; ?>?perpusnas_proxy=1&url=' + encodeURIComponent(requestUrl);
+            
+            fetch(proxyUrl)
+              .then(function(response) {
+                if (!response.ok) {
+                  return response.json().then(function(data) {
+                    throw new Error(data.error || 'Proxy error');
+                  });
+                }
+                return response.text();
+              })
+              .then(function(xmlText) {
+                if (!xmlText || xmlText.trim().length === 0) {
+                  throw new Error('Response kosong dari proxy');
+                }
+                submitXML(xmlText);
+              })
+              .catch(function(proxyError) {
+                showError('Semua metode gagal: ' + proxyError.message + '. Silakan buka URL di tab baru dan copy-paste XML manual: <a href="' + requestUrl + '" target="_blank">' + requestUrl + '</a>');
+              });
+          };
+          
+          xhr.ontimeout = function() {
+            showError('Request timeout. Server Perpusnas mungkin lambat atau tidak merespons.');
+          };
+          
+          try {
+            xhr.send();
+          } catch (e) {
+            // Jika XMLHttpRequest throw error, coba proxy
+            console.log('XMLHttpRequest exception, mencoba proxy...', e);
+            var proxyUrl = '<?php echo $_SERVER['PHP_SELF']; ?>?perpusnas_proxy=1&url=' + encodeURIComponent(requestUrl);
+            
+            fetch(proxyUrl)
+              .then(function(response) {
+                if (!response.ok) {
+                  return response.json().then(function(data) {
+                    throw new Error(data.error || 'Proxy error');
+                  });
+                }
+                return response.text();
+              })
+              .then(function(xmlText) {
+                submitXML(xmlText);
+              })
+              .catch(function(proxyError) {
+                showError('Tidak dapat mengirim request: ' + e.message + '. Proxy juga gagal: ' + proxyError.message + '. Silakan buka URL di tab baru: <a href="' + requestUrl + '" target="_blank">' + requestUrl + '</a>');
+              });
+          }
+        });
+      })();
+      </script>
+      <?php
+      exit();
+    } else {
+      // Server MARC SRU lainnya (bukan Perpusnas)
+      if ($_GET['index'] != 0) {
+        $index = trim($_GET['index']).' any ';
+        $keywords = urlencode($index.'"'.trim($_GET['keywords'].'"'));
+      } else {
+        $keywords = urlencode('"'.trim($_GET['keywords']).'"');
+      }
+      $request = $zserver.'?version=1.1&operation=searchRetrieve&query='.$keywords.'&startRecord=1&maximumRecords='.$max_record.'&maxitem='.$max_record;
+      
+      // Buat MARC dari request
+      $marc = new \Marc\XMLParser($request);
+    }
+  }
 
   if ($marc->isError()) {
     echo '<div class="errorBox">' . __($marc->getMessage()) . '</div>';

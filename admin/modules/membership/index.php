@@ -449,12 +449,23 @@ if (isset($_POST['detail']) OR (isset($_GET['action']) AND $_GET['action'] == 'd
         }
     }
     /* RECORD FORM */
-    $itemID = $dbs->escape_string(trim(isset($_POST['itemID'])?$_POST['itemID']:'0'));
+    // Get itemID from POST or GET
+    $itemID = '';
+    $rec_q = null;
+    if (isset($_POST['itemID']) && !empty($_POST['itemID'])) {
+        $itemID = $dbs->escape_string(trim($_POST['itemID']));
+    } elseif (isset($_GET['itemID']) && !empty($_GET['itemID'])) {
+        $itemID = $dbs->escape_string(trim($_GET['itemID']));
+    } else {
+        $itemID = '0';
+    }
     $rec_d = [];
-    if (!empty($itemID))
+    if (!empty($itemID) && $itemID != '0')
     {
       $rec_q = $dbs->query("SELECT * FROM member WHERE member_id='$itemID'");
-      $rec_d = $rec_q->fetch_assoc();
+      if ($rec_q && $rec_q->num_rows > 0) {
+          $rec_d = $rec_q->fetch_assoc();
+      }
     }
 
     // create new instance
@@ -467,7 +478,7 @@ if (isset($_POST['detail']) OR (isset($_GET['action']) AND $_GET['action'] == 'd
     $form->table_content_attr = 'class="alterCell2"';
 
     // edit mode flag set
-    if (!empty($itemID) && $rec_q->num_rows > 0) {
+    if (!empty($itemID) && $itemID != '0' && isset($rec_d['member_id']) && !empty($rec_d['member_id'])) {
         $form->edit_mode = true;
         // record ID for delete process
         $form->record_id = $itemID;
@@ -479,7 +490,11 @@ if (isset($_POST['detail']) OR (isset($_GET['action']) AND $_GET['action'] == 'd
         // custom field data query
         $_sql_rec_cust_q = sprintf("SELECT * FROM member_custom WHERE member_id='%s'", $itemID);
         $rec_cust_q = $dbs->query($_sql_rec_cust_q);
-        $rec_cust_d = $rec_cust_q->fetch_assoc();
+        if ($rec_cust_q && $rec_cust_q->num_rows > 0) {
+            $rec_cust_d = $rec_cust_q->fetch_assoc();
+        } else {
+            $rec_cust_d = [];
+        }
 
     }
 
@@ -676,6 +691,114 @@ $(document).ready(function() {
         let fileName = $(this).val().replace(/\\/g, '/').replace(/.*\//, '');
         $(this).parent('.custom-file').find('.custom-file-label').text(fileName);
     });
+
+    // Ensure edit form link works - use more specific selector and multiple event handlers
+    function enableEditForm(editButton) {
+        var $form = $('#mainForm');
+        if (!$form.length) {
+            $form = $(editButton).closest('form');
+        }
+        
+        if ($form.length) {
+            // Remove disabled class from form
+            $form.removeClass('disabled');
+            
+            // Enable ALL input fields (except hidden, submit, button)
+            $form.find('input').each(function() {
+                var $input = $(this);
+                var type = $input.attr('type');
+                if (type !== 'hidden' && type !== 'submit' && type !== 'button') {
+                    $input.prop('disabled', false)
+                          .removeAttr('disabled')
+                          .removeAttr('readonly')
+                          .removeClass('disabled');
+                }
+            });
+            
+            // Enable all textarea
+            $form.find('textarea').each(function() {
+                $(this).prop('disabled', false)
+                      .removeAttr('disabled')
+                      .removeAttr('readonly')
+                      .removeClass('disabled');
+            });
+            
+            // Enable all select
+            $form.find('select').each(function() {
+                $(this).prop('disabled', false)
+                      .removeAttr('disabled')
+                      .removeClass('disabled');
+            });
+            
+            // Enable submit buttons
+            $form.find('input[type="submit"], button[type="submit"]').each(function() {
+                $(this).prop('disabled', false)
+                      .removeAttr('disabled')
+                      .show();
+            });
+            
+            // Show hidden elements
+            $('.makeHidden').removeClass('makeHidden');
+            $form.find('.makeHidden').removeClass('makeHidden');
+            
+            // Hide edit button
+            if (editButton) {
+                $(editButton).hide();
+            }
+            $('.editFormLink').hide();
+            
+            // Focus first input after a short delay
+            setTimeout(function() {
+                var $firstInput = $form.find('input[type="text"], input[type="date"], input[type="email"], textarea, select')
+                    .not(':hidden')
+                    .not('[type="submit"]')
+                    .not('[type="button"]')
+                    .first();
+                if ($firstInput.length) {
+                    $firstInput.focus();
+                }
+            }, 300);
+        }
+    }
+    
+    // Multiple event handlers to ensure it works
+    $(document).off('click.editFormLink').on('click.editFormLink', 'a.editFormLink, .editFormLink, .btn.editFormLink', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        enableEditForm(this);
+        return false;
+    });
+    
+    // Also handle if clicked on parent
+    $(document).off('click.editFormLinkParent').on('click.editFormLinkParent', '.edit-link-area a', function(e) {
+        if ($(this).hasClass('editFormLink') || $(this).text().trim() === '<?php echo __('Edit'); ?>' || $(this).text().trim() === 'Sunting') {
+            e.preventDefault();
+            e.stopPropagation();
+            enableEditForm(this);
+            return false;
+        }
+    });
+
+    // Ensure form with disabled class is actually disabled on load
+    // BUT skip if form is in edit mode - allow direct editing
+    $('form.disabled').each(function() {
+        var $form = $(this);
+        // Check if this is an edit form - if so, enable it automatically
+        if ($form.find('input[name="updateRecordID"]').length > 0) {
+            // This is an edit form, enable it automatically
+            enableEditForm(null);
+            return; // Skip disabling
+        }
+        $form.find('input:not([type="submit"]):not([type="button"]):not([type="hidden"]):not(.editFormLink):not(.cancelButton), textarea, select').prop('disabled', true);
+        $form.find('input[type="submit"][name="saveData"]').prop('disabled', true);
+    });
+    
+    // Auto-enable form if it's in edit mode (has updateRecordID hidden field)
+    if ($('#mainForm input[name="updateRecordID"]').length > 0) {
+        enableEditForm(null);
+        // Hide the Edit button since form is already enabled
+        $('.editFormLink').hide();
+    }
 
     <?php
     if (isset($js) && !empty($js)) {

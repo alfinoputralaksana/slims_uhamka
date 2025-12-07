@@ -33,20 +33,20 @@ class Mail extends PHPMailer
         $mail = config('mail');
         
         //Server settings
-        $this->SMTPDebug = $mail['debug'];
+        $this->SMTPDebug = $mail['debug'] ?? 0;
         $this->isSMTP();
         $this->Host = $mail['server'];
-        $this->SMTPAuth = $mail['enable'];
+        $this->SMTPAuth = $mail['auth_enable'] ?? true;
         $this->Username = $mail['auth_username'];
         $this->Password = $mail['auth_password'];
 
         // SMTP secure option
-        if ($mail['SMTPSecure'] === 'tls') {
+        if (isset($mail['SMTPSecure']) && $mail['SMTPSecure'] === 'tls') {
             $this->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-        } else if ($mail['SMTPSecure'] === 'ssl') {
+        } else if (isset($mail['SMTPSecure']) && $mail['SMTPSecure'] === 'ssl') {
             $this->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
         }
-        $this->Port = $mail['server_port'];
+        $this->Port = $mail['server_port'] ?? 587;
         
         //Recipients
         $this->setFrom($mail['from'], $mail['from_name']);

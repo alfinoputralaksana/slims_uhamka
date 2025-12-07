@@ -67,9 +67,10 @@ class simbio_form_table_AJAX extends simbio_form_maker
       $_table = new simbio_table();
       // set the table attr
       $_table->table_attr = $this->table_attr;
-		  if ($this->edit_mode) {
-			  $this->disable = true;
-		  }
+		  // Removed automatic disable in edit mode - form should be editable by default
+		  // if ($this->edit_mode) {
+		  //   $this->disable = true;
+		  // }
 
       // initialize result buffer
       $_buffer = '';

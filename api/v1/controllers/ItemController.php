@@ -43,4 +43,12 @@ class ItemController extends Controller
             'data' => ($query->fetch_row())[0]
         ]);
     }
+
+    public function getTotalWithoutTitle()
+    {
+        $query = $this->db->query("SELECT COUNT(item_id) FROM item WHERE biblio_id IS NULL OR biblio_id = 0");
+        parent::withJson([
+            'data' => ($query->fetch_row())[0]
+        ]);
+    }
 }

@@ -142,4 +142,75 @@ class LoanController extends Controller
             'data' => $return
         ]);
     }
+
+    public function getTotalTransactions()
+    {
+        $query = $this->db->query("SELECT COUNT(loan_id) FROM loan");
+        parent::withJson([
+            'data' => ($query->fetch_row())[0]
+        ]);
+    }
+
+    public function getTotalActiveTransactions()
+    {
+        $query = $this->db->query("SELECT COUNT(loan_id) FROM loan WHERE is_lent=1 AND is_return=0");
+        parent::withJson([
+            'data' => ($query->fetch_row())[0]
+        ]);
+    }
+
+    public function getLoanProgressByMonth($year = null)
+    {
+        if ($year === null) {
+            $year = date('Y');
+        }
+        
+        $sql = "SELECT 
+                    mt.member_type_name,
+                    MONTH(l.loan_date) AS month,
+                    COUNT(l.loan_id) AS total
+                FROM loan AS l
+                INNER JOIN item AS i ON l.item_code = i.item_code
+                INNER JOIN biblio AS b ON i.biblio_id = b.biblio_id
+                INNER JOIN member AS m ON l.member_id = m.member_id
+                INNER JOIN mst_member_type AS mt ON m.member_type_id = mt.member_type_id
+                WHERE YEAR(l.loan_date) = '".$this->db->real_escape_string($year)."'
+                GROUP BY mt.member_type_id, mt.member_type_name, MONTH(l.loan_date)
+                ORDER BY mt.member_type_name, MONTH(l.loan_date)";
+        
+        $query = $this->db->query($sql);
+        
+        $return = array();
+        $memberTypes = array();
+        
+        if ($query) {
+            while ($data = $query->fetch_assoc()) {
+                $memberType = $data['member_type_name'];
+                $month = (int)$data['month'];
+                
+                if (!isset($memberTypes[$memberType])) {
+                    $memberTypes[$memberType] = array_fill(1, 12, 0);
+                }
+                
+                $memberTypes[$memberType][$month] = (int)$data['total'];
+            }
+        }
+        
+        foreach ($memberTypes as $type => $months) {
+            // Convert 1-indexed array to 0-indexed array (remove index 0, keep 1-12)
+            $monthsArray = array();
+            for ($i = 1; $i <= 12; $i++) {
+                $monthsArray[] = isset($months[$i]) ? $months[$i] : 0;
+            }
+            $return[] = array(
+                'member_type' => $type,
+                'months' => $monthsArray
+            );
+        }
+        
+        parent::withJson([
+            'data' => $return,
+            'year' => $year
+        ]);
+    }
 }

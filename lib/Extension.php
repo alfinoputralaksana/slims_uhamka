@@ -63,8 +63,28 @@ final class Extension
     private function pearValidator()
     {
         try {
-            include 'System.php';
-            include 'File/MARC.php';
+            // Check if classes exist first (they might be autoloaded or in include_path)
+            if (class_exists('System') && class_exists('File_MARC')) {
+                return true;
+            }
+            
+            // Try to include from PEAR include_path if classes don't exist yet
+            $pearPaths = explode(PATH_SEPARATOR, get_include_path());
+            
+            foreach ($pearPaths as $path) {
+                $systemPath = rtrim($path, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'System.php';
+                $marcPath = rtrim($path, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'File' . DIRECTORY_SEPARATOR . 'MARC.php';
+                
+                if (file_exists($systemPath)) {
+                    @include_once $systemPath;
+                }
+                
+                if (file_exists($marcPath)) {
+                    @include_once $marcPath;
+                }
+            }
+            
+            // Final check if classes are now available
             return class_exists('System') && class_exists('File_MARC');
         } catch (\Throwable $th) {
             return false;

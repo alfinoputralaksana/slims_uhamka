@@ -132,19 +132,28 @@ jQuery.fn.dynamicField = function() {
  */
 jQuery.fn.disableForm = function() {
   return this.each(function() {
-    const formElements = this.querySelectorAll('input, select, textarea');
+    const formElements = this.querySelectorAll('input, select, textarea, button[type="submit"]');
     formElements.forEach(element => {
-      element.disabled = true;
+      // Don't disable cancel and edit buttons
+      if (!$(element).hasClass('cancelButton') && !$(element).hasClass('editFormLink') && !$(element).closest('.edit-link-area').length) {
+        element.disabled = true;
+      }
     });
   });
 };
 
 jQuery.fn.enableForm = function() {
   return this.each(function() {
-    const formElements = this.querySelectorAll('input, select, textarea');
+    const formElements = this.querySelectorAll('input, select, textarea, button[type="submit"]');
     formElements.forEach(element => {
       element.disabled = false;
     });
+    
+    // Remove disabled class from form
+    $(this).removeClass('disabled');
+    
+    // Enable submit buttons
+    $(this).find('input[type="submit"], button[type="submit"]').prop('disabled', false);
     
     // Trigger custom event
     $(document).trigger('formEnabled');
@@ -303,8 +312,10 @@ jQuery.fn.registerAdminEvents = function(params) {
 
   // Handle disabled forms
   $container.find('form.disabled').each(function() {
-    $(this).disableForm()
-      .find('.cancelButton')
+    $(this).disableForm();
+    
+    // Enable cancel and edit buttons
+    $(this).find('.cancelButton, .editFormLink')
       .prop('disabled', false)
       .off('click.ajaxPrevious')
       .on('click.ajaxPrevious', function() {
@@ -773,30 +784,91 @@ $(() => {
     return false;
   });
 
-  // Enhanced edit form link handler
-  $container.on('click.editForm', '.editFormLink', function(evt) {
+  // Enhanced edit form link handler - more aggressive enabling
+  $container.on('click.editForm', 'a.editFormLink, .editFormLink, .btn.editFormLink, .edit-link-area a', function(evt) {
+    // Check if this is actually an edit link
+    if (!$(this).hasClass('editFormLink') && $(this).text().trim() !== 'Edit' && $(this).text().trim() !== 'Sunting') {
+      return;
+    }
+    
     evt.preventDefault();
+    evt.stopPropagation();
     
-    const $form = $(this).closest('form');
-    $form.enableForm();
-    
-    // Focus first input
-    const $firstInput = $form.find('input, textarea').not(':submit, :button').first();
-    if ($firstInput.length) {
-      requestAnimationFrame(() => $firstInput.focus());
+    let $form = $('#mainForm');
+    if (!$form.length) {
+      $form = $(this).closest('form');
     }
     
-    // Show hidden elements
-    $('.makeHidden').removeClass('makeHidden');
-    
-    // Enable delete form
-    const $deleteForm = $container.find('#deleteForm');
-    if ($deleteForm.length) {
-      $deleteForm.enableForm();
+    if ($form.length) {
+      // Remove disabled class
+      $form.removeClass('disabled');
+      
+      // Enable ALL input fields explicitly (except hidden, submit, button)
+      $form.find('input').each(function() {
+        const $input = $(this);
+        const type = $input.attr('type');
+        if (type !== 'hidden' && type !== 'submit' && type !== 'button') {
+          $input.prop('disabled', false)
+                .removeAttr('disabled')
+                .removeAttr('readonly')
+                .removeClass('disabled');
+        }
+      });
+      
+      // Enable all textarea
+      $form.find('textarea').each(function() {
+        $(this).prop('disabled', false)
+              .removeAttr('disabled')
+              .removeAttr('readonly')
+              .removeClass('disabled');
+      });
+      
+      // Enable all select
+      $form.find('select').each(function() {
+        $(this).prop('disabled', false)
+              .removeAttr('disabled')
+              .removeClass('disabled');
+      });
+      
+      // Enable submit buttons
+      $form.find('input[type="submit"], button[type="submit"]').each(function() {
+        $(this).prop('disabled', false)
+              .removeAttr('disabled')
+              .show();
+      });
+      
+      // Show hidden elements
+      $('.makeHidden').removeClass('makeHidden');
+      $form.find('.makeHidden').removeClass('makeHidden');
+      
+      // Hide edit button
+      $(this).hide();
+      $container.find('.editFormLink').hide();
+      
+      // Enable delete form
+      const $deleteForm = $container.find('#deleteForm');
+      if ($deleteForm.length) {
+        $deleteForm.removeClass('disabled');
+        $deleteForm.find('input, button').prop('disabled', false);
+      }
+      
+      // Handle select2 elements
+      $container.find('.select2').prop('disabled', false).trigger('liszt:updated');
+      
+      // Focus first input
+      setTimeout(() => {
+        const $firstInput = $form.find('input[type="text"], input[type="date"], input[type="email"], textarea, select')
+          .not(':hidden')
+          .not('[type="submit"]')
+          .not('[type="button"]')
+          .first();
+        if ($firstInput.length) {
+          $firstInput.focus();
+        }
+      }, 300);
     }
     
-    // Handle select2 elements
-    $container.find('.select2').prop('disabled', false).trigger('liszt:updated');
+    return false;
   });
 
   // Enhanced tab handler

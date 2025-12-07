@@ -134,5 +134,63 @@ class BiblioController extends Controller
         parent::withJson($return);
     }
 
+    public function getTotalWithExemplar()
+    {
+        $query = $this->db->query("SELECT COUNT(DISTINCT b.biblio_id) FROM biblio AS b INNER JOIN item AS i ON b.biblio_id=i.biblio_id WHERE b.opac_hide < 1");
+        parent::withJson([
+            'data' => ($query->fetch_row())[0]
+        ]);
+    }
+
+    public function getDistributionByGmd()
+    {
+        $sql = "SELECT g.gmd_name, COUNT(DISTINCT b.biblio_id) AS total
+                FROM biblio AS b
+                INNER JOIN mst_gmd AS g ON b.gmd_id = g.gmd_id
+                WHERE b.opac_hide < 1
+                GROUP BY g.gmd_id, g.gmd_name
+                ORDER BY total DESC";
+        $query = $this->db->query($sql);
+        $return = array();
+        $total = 0;
+        while ($data = $query->fetch_assoc()) {
+            $return[] = $data;
+            $total += $data['total'];
+        }
+        foreach ($return as &$item) {
+            $item['percentage'] = $total > 0 ? round(($item['total'] / $total) * 100, 2) : 0;
+        }
+        parent::withJson([
+            'data' => $return,
+            'total' => $total
+        ]);
+    }
+
+    public function getDistributionBySubject()
+    {
+        $sql = "SELECT s.topic, COUNT(DISTINCT b.biblio_id) AS total
+                FROM biblio AS b
+                INNER JOIN biblio_topic AS bt ON b.biblio_id = bt.biblio_id
+                INNER JOIN mst_topic AS s ON bt.topic_id = s.topic_id
+                WHERE b.opac_hide < 1
+                GROUP BY s.topic_id, s.topic
+                ORDER BY total DESC
+                LIMIT 20";
+        $query = $this->db->query($sql);
+        $return = array();
+        $total = 0;
+        while ($data = $query->fetch_assoc()) {
+            $return[] = $data;
+            $total += $data['total'];
+        }
+        foreach ($return as &$item) {
+            $item['percentage'] = $total > 0 ? round(($item['total'] / $total) * 100, 2) : 0;
+        }
+        parent::withJson([
+            'data' => $return,
+            'total' => $total
+        ]);
+    }
+
 
 }

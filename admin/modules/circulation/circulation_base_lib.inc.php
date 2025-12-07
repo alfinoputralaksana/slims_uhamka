@@ -379,6 +379,12 @@ class circulation extends member
         // get due date for this loan
         $_loan_q = $this->obj_db->query("SELECT l.due_date, l.loan_rules_id, l.item_code FROM loan AS l WHERE loan_id=$int_loan_id");
         $_loan_d = $_loan_q->fetch_row();
+        
+        // Check if loan data exists
+        if (!$_loan_d || !isset($_loan_d[0])) {
+            return false;
+        }
+        
         // compare dates
         $_date = simbio_date::compareDates($str_return_date, $_loan_d[0]);
         if ($_date == $str_return_date) {
@@ -410,26 +416,31 @@ class circulation extends member
             if (!empty($_loan_d[1])) {
                 $_loan_rules_q = $this->obj_db->query('SELECT fine_each_day, grace_periode FROM mst_loan_rules WHERE loan_rules_id='.$_loan_d[1]);
                 $_loan_rules_d = $_loan_rules_q->fetch_row();
-                $this->fine_each_day = $_loan_rules_d[0];
-                // check for grace periode
-                if (!empty($_loan_rules_d[1])) {
-                    $_due_plus_grace_date = simbio_date::getNextDate($_loan_rules_d[1], $_loan_d[0]);
-                    $_latest_date = simbio_date::compareDates($str_return_date, $_due_plus_grace_date);
-                    if ($_latest_date == $_due_plus_grace_date) {
-                        $_on_grace_periode = true;
+                
+                // Check if loan rules data exists
+                if ($_loan_rules_d && isset($_loan_rules_d[0])) {
+                    $this->fine_each_day = $_loan_rules_d[0];
+                    // check for grace periode
+                    if (!empty($_loan_rules_d[1])) {
+                        $_due_plus_grace_date = simbio_date::getNextDate($_loan_rules_d[1], $_loan_d[0]);
+                        $_latest_date = simbio_date::compareDates($str_return_date, $_due_plus_grace_date);
+                        if ($_latest_date == $_due_plus_grace_date) {
+                            $_on_grace_periode = true;
+                        }
                     }
                 }
             }
             // calculate fines value
+            $item_code = isset($_loan_d[2]) ? $_loan_d[2] : '';
             if ($_on_grace_periode) {
-                return array('days' => 'On Grace Periode', 'value' => 0, 'item' => $_loan_d[2]);
+                return array('days' => 'On Grace Periode', 'value' => 0, 'item' => $item_code);
             } else {
                 $_fines_value = $this->fine_each_day*$_overdue_days;
                 if (isset($_overdue_days_ignore_holiday)){
                     $_fines_value = $this->fine_each_day*$_overdue_days_ignore_holiday;  
                     $_overdue_days = $_overdue_days_ignore_holiday;
                 }
-                return array('days' => $_overdue_days, 'value' => $_fines_value, 'item' => $_loan_d[2]);
+                return array('days' => $_overdue_days, 'value' => $_fines_value, 'item' => $item_code);
             }
         }
         return false;

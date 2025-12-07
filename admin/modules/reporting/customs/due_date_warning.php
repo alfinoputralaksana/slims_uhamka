@@ -63,6 +63,12 @@ if (!$reportView) {
     <div class="infoBox">
         <?php echo __('Report Filter'); ?>
         <div><?php echo __('This report loan items which will due in 3 to 0 days'); ?></div>
+        <div class="mt-2">
+            <a href="<?php echo MWB; ?>membership/send_duedate_notifications.php" class="btn btn-success usingAJAX" loadcontainer="notificationResult">
+                <i class="fa fa-paper-plane"></i>&nbsp;<?php echo __('Send Email Notifications to All Members'); ?>
+            </a>
+            <div id="notificationResult"></div>
+        </div>
     </div>
     <div class="sub_section">
     <form method="get" action="<?php echo $_SERVER['PHP_SELF']; ?>" target="reportView">
@@ -149,8 +155,10 @@ if (!$reportView) {
             WHERE (l.is_lent=1 AND l.is_return=0 AND ( (TO_DAYS(due_date)-TO_DAYS(\''.date('Y-m-d').'\')) BETWEEN 0 AND 3) AND l.member_id=\''.$array_data[0].'\')');
         $_buffer = '<div class="font-weight-bold">'.$member_name.' ('.$array_data[0].')';
         $_buffer .= '<div>'.$member_mail_address;
-        if (!empty($member_d[1])) $_buffer .= '<div id="' . $array_data[0] . 'emailStatus"></div>' . __('E-mail').': <a href="mailto:'.$member_d[1].'">'.$member_d[1].'</a> - <a class="usingAJAX btn btn-sm btn-outline-primary" href="' . MWB . 'membership/duedate_mail.php' . '" postdata="memberID=' . $array_data[0] . '" loadcontainer="' . $array_data[0] . 'emailStatus"><i class="fa fa-paper-plane-o"></i>&nbsp;' . __('Send Notification e-mail') . '</a><br/>';
-        $_buffer .= __('Phone Number').': '.$member_d[2].'</div></div>';
+        if (!empty($member_d[1])) {
+            $_buffer .= '<div id="' . $array_data[0] . 'emailStatus"></div>' . __('E-mail').': <a href="mailto:'.$member_d[1].'">'.$member_d[1].'</a> - <a class="usingAJAX btn btn-sm btn-outline-primary" href="' . MWB . 'membership/duedate_notification.php' . '" postdata="memberID=' . $array_data[0] . '" loadcontainer="' . $array_data[0] . 'emailStatus"><i class="fa fa-paper-plane-o"></i>&nbsp;' . __('Send Notification e-mail') . '</a><br/>';
+        }
+        $_buffer .= '</div></div>';
         $_buffer .= '<table width="100%" cellspacing="0">';
         while ($_title_d = $_title_q->fetch_assoc()) {
             $_buffer .= '<tr>';
