@@ -135,6 +135,33 @@ function biblio_list_format($dbs, $biblio_detail, $n, $settings = array(), &$ret
         }
         $output .= '</div>';
         $output .= '</div>';
+        // show collection type badge (Buku Teks / Skripsi / Jurnal)
+        $coll_type = trim((string)($biblio_detail['coll_type_name'] ?? $biblio_detail['coll_type'] ?? ''));
+        $coll_type_lower = strtolower($coll_type);
+        $coll_badge = '';
+        if ($coll_type_lower !== '') {
+            if (strpos($coll_type_lower, 'skripsi') !== false) {
+                $coll_badge = __('Skripsi');
+            } elseif (strpos($coll_type_lower, 'buku teks') !== false || strpos($coll_type_lower, 'buku') !== false && strpos($coll_type_lower, 'teks') !== false) {
+                $coll_badge = __('Buku Teks');
+            } elseif (strpos($coll_type_lower, 'jurnal') !== false) {
+                $coll_badge = __('Jurnal');
+            }
+        }
+        if ($coll_badge) {
+            $output .= '<div class="meta-meta"><span class="badge badge-info">'.htmlspecialchars($coll_badge).'</span></div>';
+        }
+
+        // series title (show only when present)
+        $series_title = trim((string)($biblio_detail['series_title'] ?? ''));
+        if ($series_title !== '') {
+            $output .= '<div class="meta-meta series"><strong>'.__('Series').':</strong> '.htmlspecialchars($series_title).'</div>';
+        }
+
+        // publish year (always show; if empty show '-')
+        $publish_year = trim((string)($biblio_detail['publish_year'] ?? ''));
+        if ($publish_year === '') { $publish_year = '-'; }
+        $output .= '<div class="meta-meta year"><strong>'.__('Year').':</strong> '.htmlspecialchars($publish_year).'</div>';
 
     else:
 
