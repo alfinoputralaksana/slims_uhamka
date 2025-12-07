@@ -104,7 +104,24 @@ function biblio_list_format($dbs, $biblio_detail, $n, $settings = array(), &$ret
         $output .= '<img loading="lazy" src="'.$thumb_url.'" alt="cover" class="img-fluid rounded '.($availability > 0 ?: 'not-available').'" title="' . ($availability > 0 ?:  __('Items is not available')) . '"/>';
         $output .= '</div>'; // -- close col-2
         $output .= '<div class="col-8">';
-        $output .= '<h5><a title="'.__('View record detail description for this title').'" class="card-link text-dark" href="'.$detail_url.'">'.addEllipsis($title, 80).'</a></h5>';
+        $output .= '<h5><a title="'.__('View record detail description for this title').'" class="card-link text-dark" href="'.$detail_url.'">'.addEllipsis($title, 80).'</a>';
+        // collection type badge (placed next to title)
+        $coll_type = trim((string)($biblio_detail['coll_type_name'] ?? $biblio_detail['coll_type'] ?? ''));
+        $coll_type_lower = strtolower($coll_type);
+        $coll_badge = '';
+        if ($coll_type_lower !== '') {
+            if (strpos($coll_type_lower, 'skripsi') !== false) {
+                $coll_badge = __('Skripsi');
+            } elseif (strpos($coll_type_lower, 'jurnal') !== false) {
+                $coll_badge = __('Jurnal');
+            } elseif (strpos($coll_type_lower, 'buku teks') !== false || (strpos($coll_type_lower, 'buku') !== false && strpos($coll_type_lower, 'teks') !== false)) {
+                $coll_badge = __('Buku Teks');
+            }
+        }
+        if ($coll_badge) {
+            $output .= ' <small class="badge badge-info float-right">'.htmlspecialchars($coll_badge).'</small>';
+        }
+        $output .= '</h5>';
         $output .= createButton($biblio_id, $biblio_detail['title']);
         $output .= '<div class="d-flex authors flex-wrap py-2">';
         $output .= $_authors_string;
@@ -135,26 +152,9 @@ function biblio_list_format($dbs, $biblio_detail, $n, $settings = array(), &$ret
         }
         $output .= '</div>';
         $output .= '</div>';
-        // show collection type badge (Buku Teks / Skripsi / Jurnal)
-        $coll_type = trim((string)($biblio_detail['coll_type_name'] ?? $biblio_detail['coll_type'] ?? ''));
-        $coll_type_lower = strtolower($coll_type);
-        $coll_badge = '';
-        if ($coll_type_lower !== '') {
-            if (strpos($coll_type_lower, 'skripsi') !== false) {
-                $coll_badge = __('Skripsi');
-            } elseif (strpos($coll_type_lower, 'buku teks') !== false || strpos($coll_type_lower, 'buku') !== false && strpos($coll_type_lower, 'teks') !== false) {
-                $coll_badge = __('Buku Teks');
-            } elseif (strpos($coll_type_lower, 'jurnal') !== false) {
-                $coll_badge = __('Jurnal');
-            }
-        }
-        if ($coll_badge) {
-            $output .= '<div class="meta-meta"><span class="badge badge-info">'.htmlspecialchars($coll_badge).'</span></div>';
-        }
-
-        // series title (show only when present)
+        // series title (show only when present and not '-')
         $series_title = trim((string)($biblio_detail['series_title'] ?? ''));
-        if ($series_title !== '') {
+        if ($series_title !== '' && $series_title !== '-') {
             $output .= '<div class="meta-meta series"><strong>'.__('Series').':</strong> '.htmlspecialchars($series_title).'</div>';
         }
 

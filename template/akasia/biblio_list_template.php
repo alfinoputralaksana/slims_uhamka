@@ -101,7 +101,24 @@ function biblio_list_format($dbs, $biblio_detail, $n, $settings = array(), &$ret
   
   // $alt_list = ($n%2 == 0)?'alterList':'alterList2';
   $output .= '<div class="item biblioRecord" itemscope itemtype="http://schema.org/Book" vocab="http://schema.org/" typeof="Book"><div class="cover-list">'.$image_cover.'</div>';
-  $output .= '<div class="detail-list"><h4>'.$title_link.'</h4>';
+  $output .= '<div class="detail-list">';
+  $output .= '<h4>'.$title_link;
+  $coll_type = trim((string)($biblio_detail['coll_type_name'] ?? $biblio_detail['coll_type'] ?? ''));
+  $coll_type_lower = strtolower($coll_type);
+  $coll_badge = '';
+  if ($coll_type_lower !== '') {
+    if (strpos($coll_type_lower, 'skripsi') !== false) {
+      $coll_badge = __('Skripsi');
+    } elseif (strpos($coll_type_lower, 'jurnal') !== false) {
+      $coll_badge = __('Jurnal');
+    } elseif (strpos($coll_type_lower, 'buku teks') !== false || (strpos($coll_type_lower, 'buku') !== false && strpos($coll_type_lower, 'teks') !== false)) {
+      $coll_badge = __('Buku Teks');
+    }
+  }
+  if ($coll_badge) {
+    $output .= ' <small class="badge badge-info float-right">'.htmlspecialchars($coll_badge).'</small>';
+  }
+  $output .= '</h4>';
   // concat author data
   $_authors = isset($biblio_detail['author'])?$biblio_detail['author']:biblio_list_model::getAuthors($dbs, $biblio_id, true);
   $output .= '<div class="author" itemprop="author" property="author" itemscope itemtype="http://schema.org/Person">';
@@ -119,26 +136,9 @@ function biblio_list_format($dbs, $biblio_detail, $n, $settings = array(), &$ret
     // $output .= '<div class="author" itemprop="author"><b>'.__('Author(s)').'</b> : '.$_authors.'</div>';
   }
   $output .= '</div>';
-  // show collection type badge (Buku Teks / Skripsi / Jurnal)
-  $coll_type = trim((string)($biblio_detail['coll_type_name'] ?? $biblio_detail['coll_type'] ?? ''));
-  $coll_type_lower = strtolower($coll_type);
-  $coll_badge = '';
-  if ($coll_type_lower !== '') {
-    if (strpos($coll_type_lower, 'skripsi') !== false) {
-      $coll_badge = __('Skripsi');
-    } elseif (strpos($coll_type_lower, 'buku teks') !== false || (strpos($coll_type_lower, 'buku') !== false && strpos($coll_type_lower, 'teks') !== false)) {
-      $coll_badge = __('Buku Teks');
-    } elseif (strpos($coll_type_lower, 'jurnal') !== false) {
-      $coll_badge = __('Jurnal');
-    }
-  }
-  if ($coll_badge) {
-    $output .= '<div class="meta-meta"><span class="badge badge-info">'.htmlspecialchars($coll_badge).'</span></div>';
-  }
-
-  // series title (show only when present)
+  // series title (show only when present and not '-')
   $series_title = trim((string)($biblio_detail['series_title'] ?? ''));
-  if ($series_title !== '') {
+  if ($series_title !== '' && $series_title !== '-') {
     $output .= '<div class="meta-meta series"><strong>'.__('Series').':</strong> '.htmlspecialchars($series_title).'</div>';
   }
 
