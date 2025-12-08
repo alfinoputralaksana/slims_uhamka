@@ -62,13 +62,22 @@ function biblio_list_format($dbs, $biblio_detail, $n, $settings = array(), &$ret
     $i = 0;
     $expand = true;
     if ($settings['enable_custom_frontpage'] AND $settings['custom_fields']) {
+        // always show publish year even if empty (display '-')
+        $pub_year_raw = trim($biblio_detail['publish_year'] ?? '');
+        $pub_year_value = ($pub_year_raw !== '') ? $pub_year_raw : '-';
         $custom_field = '<dl class="row text-sm">';
+        $custom_field .= '<dt class="col-sm-3">'.__('Publish Year').'</dt><dd class="col-sm-9">'.$pub_year_value.'</dd>';
+        $grid_item_content .= '<li class="list-group-item"><label>'.__('Publish Year').'</label><span class="text-right">'.$pub_year_value.'</span></li>';
+        $i++;
         foreach ($settings['custom_fields'] as $field => $field_opts) {
             if ($field_opts[0] == 1) {
-                $field_value = (trim($biblio_detail[$field]??'') !== '' ? $biblio_detail[$field] : '-');
-                $custom_field .= '<dt class="col-sm-3">'.$field_opts[1].'</dt><dd class="col-sm-9">'.$field_value.'</dd>';
-                $grid_item_content .= '<li class="list-group-item"><label>'.$field_opts[1].'</label><span class="text-right">'.$field_value.'</span></li>';
-                $i++;
+                $raw_value = trim($biblio_detail[$field] ?? '');
+                if ($raw_value !== '') {
+                    $field_value = $biblio_detail[$field];
+                    $custom_field .= '<dt class="col-sm-3">'.$field_opts[1].'</dt><dd class="col-sm-9">'.$field_value.'</dd>';
+                    $grid_item_content .= '<li class="list-group-item"><label>'.$field_opts[1].'</label><span class="text-right">'.$field_value.'</span></li>';
+                    $i++;
+                }
             }
         }
         $custom_field .= '</dl>';
@@ -81,6 +90,16 @@ function biblio_list_format($dbs, $biblio_detail, $n, $settings = array(), &$ret
     // availability
     $availability = getAvailability($dbs, $biblio_id, $sysconf);
     $class_avail = ($availability > 0) ? '' : 'text-danger';
+
+    // collection type label (e.g. Skripsi, Jurnal, Buku Teks)
+    $coll_type_label = '';
+    $ct_q = $dbs->query('SELECT DISTINCT ct.coll_type_name FROM item i LEFT JOIN mst_coll_type ct ON i.coll_type_id=ct.coll_type_id WHERE i.biblio_id=' . intval($biblio_id) . ' LIMIT 1');
+    if ($ct_q) {
+        $ct_r = $ct_q->fetch_row();
+        if ($ct_r && trim($ct_r[0]) != '') {
+            $coll_type_label = '<div style="margin-top:12px;margin-bottom:8px;text-align:center;"><span class="badge badge-pill badge-primary" style="font-size:0.78rem;padding:6px 10px;">' . htmlspecialchars($ct_r[0]) . '</span></div>';
+        }
+    }
 
     // authors
     $_authors = isset($biblio_detail['author'])?$biblio_detail['author']:biblio_list_model::getAuthors($dbs, $biblio_id, true);
@@ -104,24 +123,7 @@ function biblio_list_format($dbs, $biblio_detail, $n, $settings = array(), &$ret
         $output .= '<img loading="lazy" src="'.$thumb_url.'" alt="cover" class="img-fluid rounded '.($availability > 0 ?: 'not-available').'" title="' . ($availability > 0 ?:  __('Items is not available')) . '"/>';
         $output .= '</div>'; // -- close col-2
         $output .= '<div class="col-8">';
-        $output .= '<h5><a title="'.__('View record detail description for this title').'" class="card-link text-dark" href="'.$detail_url.'">'.addEllipsis($title, 80).'</a>';
-        // collection type badge (placed next to title)
-        $coll_type = trim((string)($biblio_detail['coll_type_name'] ?? $biblio_detail['coll_type'] ?? ''));
-        $coll_type_lower = strtolower($coll_type);
-        $coll_badge = '';
-        if ($coll_type_lower !== '') {
-            if (strpos($coll_type_lower, 'skripsi') !== false) {
-                $coll_badge = __('Skripsi');
-            } elseif (strpos($coll_type_lower, 'jurnal') !== false) {
-                $coll_badge = __('Jurnal');
-            } elseif (strpos($coll_type_lower, 'buku teks') !== false || (strpos($coll_type_lower, 'buku') !== false && strpos($coll_type_lower, 'teks') !== false)) {
-                $coll_badge = __('Buku Teks');
-            }
-        }
-        if ($coll_badge) {
-            $output .= ' <small class="badge badge-info float-right">'.htmlspecialchars($coll_badge).'</small>';
-        }
-        $output .= '</h5>';
+        $output .= '<h5><a title="'.__('View record detail description for this title').'" class="card-link text-dark" href="'.$detail_url.'">'.addEllipsis($title, 80).'</a></h5>';
         $output .= createButton($biblio_id, $biblio_detail['title']);
         $output .= '<div class="d-flex authors flex-wrap py-2">';
         $output .= $_authors_string;
@@ -130,6 +132,7 @@ function biblio_list_format($dbs, $biblio_detail, $n, $settings = array(), &$ret
         $output .= '<div id="expand-'.$biblio_id.'" class="collapse py-2 collapse-detail">'.$custom_field.'</div>';
         $output .= '</div>'; // -- close col-8
         $output .= '<div class="col-2 hidden md:block">';
+        $output .= $coll_type_label;
         $output .= '<div class="card availability cursor-pointer">';
         $output .= '<div class="card-body pt-3 pb-2 px-1">';
         $output .= '<div class="d-flex availability-content flex-column">';
@@ -152,16 +155,6 @@ function biblio_list_format($dbs, $biblio_detail, $n, $settings = array(), &$ret
         }
         $output .= '</div>';
         $output .= '</div>';
-        // series title (show only when present and not '-')
-        $series_title = trim((string)($biblio_detail['series_title'] ?? ''));
-        if ($series_title !== '' && $series_title !== '-') {
-            $output .= '<div class="meta-meta series"><strong>'.__('Series').':</strong> '.htmlspecialchars($series_title).'</div>';
-        }
-
-        // publish year (always show; if empty show '-')
-        $publish_year = trim((string)($biblio_detail['publish_year'] ?? ''));
-        if ($publish_year === '') { $publish_year = '-'; }
-        $output .= '<div class="meta-meta year"><strong>'.__('Year').':</strong> '.htmlspecialchars($publish_year).'</div>';
 
     else:
 
