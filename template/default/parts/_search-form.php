@@ -12,49 +12,90 @@ if ($opac->invalid_token) {
 ?>
 
 <div class="search" id="search-wraper" xmlns:v-bind="http://www.w3.org/1999/xhtml">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-8 mx-auto">
-                <div class="card border-0 shadow">
-                    <div class="card-body">
-                        <form class="" action="index.php" method="get" @submit.prevent="searchSubmit">
-                            <input type="hidden" name="search" value="search">
-                            <input ref="keywords" value="<?= htmlentities(getQuery('keywords')) ?>" v-model.trim="keywords"
-                                   @focus="searchOnFocus" @blur="searchOnBlur" type="text" id="search-input"
-                                   name="keywords" class="input-transparent w-100" autocomplete="off"
-                                   placeholder="<?= __('Enter keyword to search collection...');?>"/>
-                        </form>
-                    </div>
-                </div>
-                <transition name="slide-fade">
-                    <div v-if="show" class="advanced-wraper shadow mt-4" id="advanced-wraper"
-                         v-click-outside="hideSearch">
-                        <p class="label mb-2">
-                            <?= __('Search by :');?>
-                            <i @click="hideSearch"
-                               class="far fa-times-circle float-right text-danger cursor-pointer"></i>
-                        </p>
-                        <div class="d-flex flex-wrap">
-                            <a v-bind:class="{'btn-primary text-white': searchBy === 'keywords', 'btn-outline-secondary': searchBy !== 'keywords' }"
-                               @click="searchOnClick('keywords')" class="btn mr-2 mb-2"><?= __('ALL')?></a>
-                            <a v-bind:class="{'btn-primary text-white': searchBy === 'author', 'btn-outline-secondary': searchBy !== 'author' }"
-                               @click="searchOnClick('author')" class="btn mr-2 mb-2"><?= __('Author');?></a>
-                            <a v-bind:class="{'btn-primary text-white': searchBy === 'subject', 'btn-outline-secondary': searchBy !== 'subject' }"
-                               @click="searchOnClick('subject')" class="btn mr-2 mb-2"><?= __('Subject');?></a>
-                            <a v-bind:class="{'btn-primary text-white': searchBy === 'isbn', 'btn-outline-secondary': searchBy !== 'isbn' }"
-                               @click="searchOnClick('isbn')" class="btn mr-2 mb-2"><?= __('ISBN/ISSN');?></a>
-                            <button class="btn btn-light mr-2 mb-2" disabled><?= __('OR TRY'); ?></button>
-                            <a class="btn btn-outline-primary mr-2 mb-2" data-toggle="modal" data-target="#adv-modal"><?= __('Advanced Search');?></a>
-                        </div>
-                        <p v-if="lastKeywords.length > 0" class="label mt-4"><?= __('Last search:');?></p>
-                        <a :href="`index.php?${tmpObj[k].searchBy}=${tmpObj[k].text}&search=search`"
-                           class="flex items-center justify-between py-1 text-decoration-none text-grey-darkest hover:text-blue"
-                           v-for="k in lastKeywords" :key="k"><span><i
-                                        class="far fa-clock text-grey-dark mr-2"></i><span class="italic text-sm">{{tmpObj[k].text}}</span></span><i
-                                    class="fas fa-angle-right text-grey-dark"></i></a>
-                    </div>
-                </transition>
+    <div class="search-shell search-shell-modern shadow-xl">
+        <div class="smart-search-head">
+            <div>
+                <p class="text-search-label mb-1 text-uppercase letter-space-1">
+                    <?= __('Smart Search'); ?>
+                </p>
+                <small class="text-search-sub"><?= __('Cari koleksi dengan cepat sesuai kebutuhan Anda.'); ?></small>
             </div>
+            <span class="badge badge-soft-primary d-none d-md-inline-flex align-items-center">
+                <i class="fas fa-magic mr-2"></i><?= __('Auto-suggest'); ?>
+            </span>
         </div>
+
+        <form class="search-form-modern" action="index.php" method="get" @submit.prevent="searchSubmit">
+            <input type="hidden" name="search" value="search">
+            <div class="search-input-wrapper d-flex align-items-center">
+                <div class="search-icon-pill">
+                    <i class="fas fa-search"></i>
+                </div>
+                <input ref="keywords" v-model.trim="keywords"
+                       @focus="searchOnFocus" @blur="searchOnBlur" type="text" id="search-input"
+                       :name="searchBy" class="input-transparent flex-grow-1 text-dark"
+                       autocomplete="off"
+                       placeholder="<?= __('Enter keyword to search collection...');?>"/>
+                <button type="submit" class="btn btn-primary btn-pill ml-3 px-4 d-flex align-items-center">
+                    <span class="mr-2"><?= __('Search'); ?></span>
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </form>
+
+        <div class="d-flex flex-nowrap align-items-center mt-3 search-chip-row">
+            <span class="text-search-sub mr-3 mb-2 d-flex align-items-center">
+                <i class="far fa-compass"></i>
+            </span>
+            <a :class="[searchBy === 'keywords' ? 'chip chip-active' : 'chip', 'mr-2', 'mb-2']"
+               @click.prevent="searchOnClick('keywords')" style="cursor: pointer;"><?= __('ALL')?></a>
+            <a :class="[searchBy === 'author' ? 'chip chip-active' : 'chip', 'mr-2', 'mb-2']"
+               @click.prevent="searchOnClick('author')" style="cursor: pointer;"><?= __('Author');?></a>
+            <a :class="[searchBy === 'subject' ? 'chip chip-active' : 'chip', 'mr-2', 'mb-2']"
+               @click.prevent="searchOnClick('subject')" style="cursor: pointer;"><?= __('Subject');?></a>
+            <a :class="[searchBy === 'isbn' ? 'chip chip-active' : 'chip', 'mr-2', 'mb-2']"
+               @click.prevent="searchOnClick('isbn')" style="cursor: pointer;"><?= __('ISBN/ISSN');?></a>
+            <a class="chip chip-outline mr-2 mb-2" data-toggle="modal" data-target="#adv-modal">
+                <i class="fas fa-sliders-h mr-2"></i><?= __('Advanced Search');?></a>
+            <span class="badge badge-soft-primary d-inline-flex align-items-center ml-auto d-md-none">
+                <i class="fas fa-magic mr-2"></i><?= __('Auto-suggest'); ?>
+            </span>
+        </div>
+
+        <transition name="slide-fade">
+            <div v-if="show" class="advanced-wraper shadow-sm mt-3" id="advanced-wraper"
+                 v-click-outside="hideSearch">
+                <div class="advanced-header d-flex align-items-center justify-content-between mb-2">
+                    <div class="d-flex align-items-center">
+                        <span class="pill-muted mr-2"><i class="fas fa-sliders-h"></i></span>
+                        <div>
+                            <p class="m-0 font-weight-semibold text-dark"><?= __('Pencarian Spesifik'); ?></p>
+                            <small class="text-muted"><?= __('Sesuaikan filter untuk hasil lebih presisi.'); ?></small>
+                        </div>
+                    </div>
+                    <i @click="hideSearch"
+                       class="far fa-times-circle text-danger cursor-pointer"></i>
+                </div>
+                <div v-if="lastKeywords.length === 0" class="text-muted small px-1 py-2">
+                    <?= __('Belum ada riwayat. Mulai ketik untuk menyimpan pencarian Anda.'); ?>
+                </div>
+                <div v-else class="list-group list-group-flush list-recent">
+                    <a :href="`index.php?${tmpObj[k].searchBy}=${tmpObj[k].text}&search=search`"
+                       class="list-group-item list-group-item-action d-flex align-items-center justify-content-between"
+                       v-for="k in lastKeywords" :key="k">
+                        <span class="d-flex align-items-center">
+                            <i class="far fa-clock text-grey-dark mr-2"></i>
+                            <span class="italic">{{tmpObj[k].text}}</span>
+                        </span>
+                        <span class="badge badge-soft-primary text-uppercase">{{ tmpObj[k].searchBy }}</span>
+                    </a>
+                </div>
+                <div class="mt-3">
+                    <a class="btn btn-outline-primary btn-sm" data-toggle="modal" data-target="#adv-modal">
+                        <i class="fas fa-sliders-h mr-2"></i><?= __('Buka Advanced Search'); ?>
+                    </a>
+                </div>
+            </div>
+        </transition>
     </div>
 </div>

@@ -1910,13 +1910,14 @@ keyframes coverUp 100% {
 }
 #loginForm input[type="password"],
 #loginForm #userName {
-  padding: 8px 20px 8px;
+  padding: 15px 20px 15px;
   font-size: 15pt;
   width: 100%;
   color: #000 !important;
-  margin: 10px auto;
+  margin: 15px auto;
   text-align: center;
   border: solid 1px #f2f2f2;
+  box-sizing: border-box;
 }
 #loginForm input[type=text].login_input,
 #loginForm input[type=password].login_input {
@@ -2401,4 +2402,87 @@ keyframes coverUp 100% {
 }
 .s-chat hr {
   margin: 16px 0;
+}
+
+/* Member Login Form Styling
+ ================================ */
+.member-login-form-wrapper {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 30px 20px;
+}
+
+.member-login-title {
+  font-size: 24px;
+  font-weight: 300;
+  text-align: center;
+  margin-bottom: 20px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.member-login-message {
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+  margin-bottom: 30px;
+  color: #666;
+  padding: 0 15px;
+}
+
+.member-login-form {
+  width: 100%;
+}
+
+.member-login-input-wrapper {
+  margin-bottom: 20px;
+  width: 100%;
+}
+
+.member-login-input {
+  width: 100%;
+  padding: 15px 20px;
+  font-size: 14px;
+  border: 1px solid #f2f2f2;
+  border-radius: 50px;
+  box-sizing: border-box;
+  text-align: center;
+  transition: border-color 0.3s ease;
+}
+
+.member-login-input:focus {
+  outline: none;
+  border-color: #ccc;
+  background-color: rgba(255, 255, 255, 0.9);
+}
+
+.member-password-toggle {
+  position: relative;
+  right: 35px;
+  cursor: pointer;
+  color: #999;
+}
+
+.member-captcha-wrapper {
+  margin-bottom: 20px;
+  padding: 15px 0;
+}
+
+.member-login-button {
+  width: 100%;
+  padding: 15px 0;
+  background-color: #282828;
+  color: #ccc;
+  border: none;
+  border-radius: 50px;
+  font-size: 12px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.member-login-button:hover {
+  background-color: #ff0;
+  color: #000;
 }

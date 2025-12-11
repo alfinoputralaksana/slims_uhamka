@@ -78,15 +78,26 @@ define('CANT_UPDATE_PASSWD', -3);
 
 // if member is logged out
 if (isset($_GET['logout']) && $_GET['logout'] == '1') {
-    // write log
-    writeLog('member', $_SESSION['m_email'], 'Login', $_SESSION['m_name'] . ' Log Out from address ' . ip());
+    // save session data for logging before destroying session
+    $member_email = $_SESSION['m_email'] ?? '';
+    $member_name = $_SESSION['m_name'] ?? '';
+    
+    // write log (only if session data exists)
+    if (!empty($member_email) && !empty($member_name)) {
+        writeLog('member', $member_email, 'Login', $member_name . ' Log Out from address ' . ip());
+    }
+    
+    // set redirect headers before destroying session
+    header('Cache-Control: no-store, no-cache, must-revalidate, post-check=0, pre-check=0');
+    header('Expires: Sat, 26 Jul 1997 05:00:00 GMT');
+    header('Pragma: no-cache');
+    
     // completely destroy session cookie
     simbio_security::destroySessionCookie(null, MEMBER_COOKIES_NAME, SWB, false);
-    redirect()->withHeader([
-        ['Cache-Control', 'no-store, no-cache, must-revalidate, post-check=0, pre-check=0'],
-        ['Expires', 'Sat, 26 Jul 1997 05:00:00 GMT'],
-        ['Pragma', 'no-cache']
-    ])->to('?p=member');
+    
+    // redirect after session is destroyed
+    header('Location: ' . SWB . 'index.php?p=member');
+    exit();
 }
 
 // if there is member login action
@@ -1016,44 +1027,86 @@ if ($is_member_login) :
         );
     </script>
 <?php else: ?>
-    <div>
-        <div class="tagline"><?php echo __('Library Member Login'); ?></div>
-        <div class="loginInfo">
-            <?php 
-            if (flash()->isEmpty())
-            {
-                echo __('Please insert your member ID and password given by library system administrator. If you are library\'s member and don\'t have a password yet, please contact library staff.'); 
-            }
-            elseif ($key = flash()->includes('wrong_password','csrf_failed','empty_field','captchaInvalid'))
-            {
-                flash()->danger($key);
-            }
-            ?>
+    <div class="member-login-container">
+        <!-- Left Side: Logo -->
+        <div class="member-login-left">
+            <div class="member-logo-container">
+                <?php
+                // Use logo from template assets
+                $logoFile = SB . $sysconf['template']['dir'] . '/' . $sysconf['template']['theme'] . '/assets/images/login.png';
+                $logoPath = SWB . $sysconf['template']['dir'] . '/' . $sysconf['template']['theme'] . '/assets/images/login.png';
+                
+                // Check if file exists, if not use fallback
+                if (!file_exists($logoFile)) {
+                    $logoPath = SWB . $sysconf['template']['dir'] . '/' . $sysconf['template']['theme'] . '/assets/images/login.png';
+                }
+                ?>
+                <img src="<?php echo $logoPath; ?>" alt="QJP Uhamka" class="member-logo-image">
+            </div>
         </div>
-        <div class="loginInfo">
-            <form action="index.php?p=member&destination=<?= urlencode(simbio_security::xssFree($_GET['destination'] ?? '')) ?>" method="post">
-                <div class="fieldLabel"><?php echo __('Member ID'); ?></div>
-                <div class="login_input"><input class="form-control" type="text" name="memberID"
-                                                placeholder="Enter member ID" required/></div>
-                <div class="fieldLabel marginTop"><?php echo __('Password'); ?></div>
-                <div class="login_input"><input class="form-control" type="password" name="memberPassWord"
-                                                placeholder="Enter password" required autocomplete="off"/></div>
-                <?= \Volnix\CSRF\CSRF::getHiddenInputString() ?>
-                <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token']??'' ?>">
-                <!-- Captcha in form - start -->
-                <div>
+        
+        <!-- Right Side: Login Form -->
+        <div class="member-login-right">
+            <div class="member-login-form-wrapper">
+                <div class="member-login-title"><?php echo __('Login'); ?></div>
+                
+                <div class="member-login-message">
                     <?php 
-                    if ($captcha->isSectionActive()) { ?>
-                        <div class="captchaMember">
-                            <?= $captcha->getCaptcha() ?>
-                        </div>
-                        <?php
+                    if (flash()->isEmpty())
+                    {
+                        echo __('Please insert your NIM and password given by library system administrator. If you are library\'s member and don\'t have a password yet, please contact library staff.'); 
+                    }
+                    elseif ($key = flash()->includes('wrong_password','csrf_failed','empty_field','captchaInvalid'))
+                    {
+                        flash()->danger($key);
                     }
                     ?>
                 </div>
-                <!-- Captcha in form - end -->
-                <input type="submit" name="logMeIn" value="<?php echo __('Login'); ?>" class="memberButton"/>
-            </form>
+                
+                <form action="index.php?p=member&destination=<?= urlencode(simbio_security::xssFree($_GET['destination'] ?? '')) ?>" method="post" class="member-login-form">
+                    <div class="member-login-input-wrapper">
+                        <input class="member-login-input" type="text" name="memberID" id="memberID"
+                                placeholder="<?php echo __('NIM'); ?>" required/>
+                    </div>
+                    <div class="member-login-input-wrapper">
+                        <input class="member-login-input" type="password" name="memberPassWord" id="memberPassWord"
+                                placeholder="<?php echo __('Password'); ?>" required autocomplete="off"/>
+                        <span class="member-password-toggle"><i class="fas fa-eye"></i></span>
+                    </div>
+                    <?= \Volnix\CSRF\CSRF::getHiddenInputString() ?>
+                    <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token']??'' ?>">
+                    <!-- Captcha in form - start -->
+                    <?php if ($captcha->isSectionActive()) { ?>
+                        <div class="member-captcha-wrapper">
+                            <div class="captchaMember">
+                                <?= $captcha->getCaptcha() ?>
+                            </div>
+                        </div>
+                    <?php } ?>
+                    <!-- Captcha in form - end -->
+                    <input type="submit" name="logMeIn" value="<?php echo strtoupper(__('Login')); ?>" class="member-login-button"/>
+                </form>
+            </div>
         </div>
     </div>
+    <script>
+        // Password visibility toggle
+        jQuery(document).ready(function($) {
+            $('.member-password-toggle').on('click', function() {
+                var passwordInput = $(this).siblings('input[type="password"]');
+                var icon = $(this).find('i');
+                
+                if (passwordInput.attr('type') === 'password') {
+                    passwordInput.attr('type', 'text');
+                    icon.removeClass('fa-eye').addClass('fa-eye-slash');
+                } else {
+                    passwordInput.attr('type', 'password');
+                    icon.removeClass('fa-eye-slash').addClass('fa-eye');
+                }
+            });
+            
+            // Focus on member ID field
+            $('#memberID').focus();
+        });
+    </script>
 <?php endif; ?>

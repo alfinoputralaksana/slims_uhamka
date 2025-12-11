@@ -27,11 +27,36 @@ Vue.directive('click-outside', {
 const show_advanced = new Vue({
     el: '#search-wraper',
     data: function () {
+        // Get searchBy from URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        let searchBy = 'keywords';
+        let keywords = '';
+        
+        // Check which search type is in URL (check if parameter exists, even if empty)
+        if (urlParams.has('author')) {
+            searchBy = 'author';
+            keywords = urlParams.get('author') || '';
+        } else if (urlParams.has('subject')) {
+            searchBy = 'subject';
+            keywords = urlParams.get('subject') || '';
+        } else if (urlParams.has('isbn')) {
+            searchBy = 'isbn';
+            keywords = urlParams.get('isbn') || '';
+        } else if (urlParams.has('title')) {
+            searchBy = 'title';
+            keywords = urlParams.get('title') || '';
+        } else if (urlParams.has('keywords')) {
+            searchBy = 'keywords';
+            keywords = urlParams.get('keywords') || '';
+        }
+        
+        console.log('[Vue Data Init] searchBy:', searchBy, 'keywords:', keywords);
+        
         return {
             show: false,
             isFocus: false,
-            searchBy: 'keywords',
-            keywords: '',
+            searchBy: searchBy,
+            keywords: keywords,
             tmpObj: {}
         }
     },
@@ -60,6 +85,26 @@ const show_advanced = new Vue({
         }
     },
     methods: {
+        updateSearchByFromUrl: function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('author')) {
+                this.searchBy = 'author';
+                this.keywords = urlParams.get('author') || '';
+            } else if (urlParams.has('subject')) {
+                this.searchBy = 'subject';
+                this.keywords = urlParams.get('subject') || '';
+            } else if (urlParams.has('isbn')) {
+                this.searchBy = 'isbn';
+                this.keywords = urlParams.get('isbn') || '';
+            } else if (urlParams.has('title')) {
+                this.searchBy = 'title';
+                this.keywords = urlParams.get('title') || '';
+            } else if (urlParams.has('keywords')) {
+                this.searchBy = 'keywords';
+                this.keywords = urlParams.get('keywords') || '';
+            }
+            console.log('[updateSearchByFromUrl] Updated to - searchBy:', this.searchBy, 'keywords:', this.keywords);
+        },
         searchOnFocus: function (e) {
             this.show = true;
             this.isFocus = true;
@@ -74,16 +119,33 @@ const show_advanced = new Vue({
         hideSearch: function () {
             if (!this.isFocus) {
                 this.show = false;
-                this.searchBy = 'keywords'
+                // Don't reset searchBy, keep user's selection
             }
         },
         searchOnClick: function (searchBy) {
-            this.searchBy = searchBy
-            this.searchSubmit()
+            console.log('[searchOnClick] Clicked filter:', searchBy, 'Current keywords:', this.keywords);
+            
+            // Update searchBy - direct assignment should work for data properties
+            this.searchBy = searchBy;
+            console.log('[searchOnClick] Updated searchBy to:', this.searchBy);
+            
+            // Always update DOM immediately to show visual feedback
+            this.$nextTick(() => {
+                // Only submit if there's a keyword
+                if (this.keywords && this.keywords.trim() !== '') {
+                    console.log('[searchOnClick] Keywords exist, submitting search with:', searchBy, this.keywords);
+                    this.searchSubmit()
+                } else {
+                    console.log('[searchOnClick] No keywords, just changing filter');
+                }
+            });
         },
         searchSubmit: function () {
+            console.log('[searchSubmit] Submitting search - searchBy:', this.searchBy, 'keywords:', this.keywords);
             if (this.keywords !== '') this.saveKeyword()
-            window.location.href = `index.php?${this.searchBy}=${this.keywords}&search=search`;
+            const searchUrl = `index.php?${this.searchBy}=${encodeURIComponent(this.keywords)}&search=search`;
+            console.log('[searchSubmit] Redirecting to:', searchUrl);
+            window.location.href = searchUrl;
         },
         saveKeyword: function () {
             let rawKeywords = localStorage.getItem('keywords')
@@ -111,6 +173,31 @@ const show_advanced = new Vue({
             let strKeyword = JSON.stringify(keywords)
             localStorage.setItem('keywords', strKeyword)
         }
+    },
+    mounted: function () {
+        console.log('[Vue Mounted] Initializing search component...');
+        
+        // Ensure searchBy is set correctly from URL on mount
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.has('author')) {
+            this.searchBy = 'author';
+            this.keywords = urlParams.get('author') || '';
+        } else if (urlParams.has('subject')) {
+            this.searchBy = 'subject';
+            this.keywords = urlParams.get('subject') || '';
+        } else if (urlParams.has('isbn')) {
+            this.searchBy = 'isbn';
+            this.keywords = urlParams.get('isbn') || '';
+        } else if (urlParams.has('title')) {
+            this.searchBy = 'title';
+            this.keywords = urlParams.get('title') || '';
+        } else if (urlParams.has('keywords')) {
+            this.searchBy = 'keywords';
+            this.keywords = urlParams.get('keywords') || '';
+        }
+        
+        console.log('[Vue Mounted] Final state - searchBy:', this.searchBy, 'keywords:', this.keywords);
+        console.log('[Vue Mounted] Vue instance is ready', this.$el);
     }
 });
 
@@ -152,36 +239,42 @@ Vue.component('slims-book', {
     render: function (createElement) {
         return createElement('div', {
             attrs: {
-                class: 'w-48 pr-4 pb-4'
+                class: 'book-card-wrapper'
             }
         }, [
             createElement('a', {
                 attrs: {
                     href: `index.php?p=show_detail&id=${this.biblioId}`,
-                    class: 'card border-0 hover:shadow cursor-pointer text-decoration-none h-full'
+                    class: 'book-card-modern'
                 },
             }, [
                 createElement('div', {
                     attrs: {
-                        class: 'card-body'
+                        class: 'book-card-image-wrapper'
                     }
                 }, [
                     createElement('div', {
                         attrs: {
-                            class: 'card-image fit-height'
+                            class: 'book-card-image-overlay'
                         }
-                    }, [
-                        createElement('img', {
-                            attrs: {
-                                src: this.image,
-                                class: 'img-fluid',
-                                loading: 'lazy'
-                            }
-                        })
-                    ]),
-                    createElement('div', {
+                    }),
+                    createElement('img', {
                         attrs: {
-                            class: 'card-text mt-2 text-grey-darker'
+                            src: this.image,
+                            class: 'book-card-image',
+                            loading: 'lazy',
+                            alt: this.title
+                        }
+                    })
+                ]),
+                createElement('div', {
+                    attrs: {
+                        class: 'book-card-content'
+                    }
+                }, [
+                    createElement('h6', {
+                        attrs: {
+                            class: 'book-card-title'
                         },
                         domProps: {
                             innerHTML: this.title
@@ -330,30 +423,28 @@ Vue.component('slims-collection', {
         if (this.loading && this.biblios.length < 1) {
             return createElement('div', {
                 attrs: {
-                    class: 'spinner-border text-primary'
+                    class: 'collection-loading'
                 }
-            }, [
-                createElement('span', {
+            }, Array(6).fill(null).map(function (_, index) {
+                return createElement('div', {
                     attrs: {
-                        class: 'sr-only',
-                        role: 'status'
-                    },
-                    domProps: {
-                        innerHTML: 'Loading...'
+                        class: 'book-card-skeleton',
+                        key: index
                     }
                 })
-            ])
+            }))
         } else {
             return createElement('div', {
                 attrs: {
-                    class: 'flex flex-wrap mt-4 collection'
+                    class: 'flex flex-nowrap overflow-auto mt-4 collection'
                 }
-            }, this.biblios.map(function (item) {
+            }, this.biblios.map(function (item, index) {
                 return createElement('slims-book', {
                     attrs: {
                         biblioId: item.biblio_id,
                         image: item.image,
                         title: item.title,
+                        key: index
                     }
                 })
             }))
@@ -493,4 +584,98 @@ if (document.getElementById('slims-home')) {
     const slimsHome = new Vue({
         el: '#slims-home',
     })
+}
+
+// Vue instance for simple search form (without filter buttons)
+if (document.getElementById('search-wraper-simple')) {
+    const show_advanced_simple = new Vue({
+        el: '#search-wraper-simple',
+        data: function () {
+            // Get searchBy from URL parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            let searchBy = 'keywords';
+            let keywords = '';
+            
+            // For simple search form, always use 'keywords' as default
+            if (urlParams.has('keywords')) {
+                keywords = urlParams.get('keywords') || '';
+            }
+            
+            return {
+                show: false,
+                isFocus: false,
+                searchBy: searchBy,
+                keywords: keywords,
+                tmpObj: {}
+            }
+        },
+        computed: {
+            lastKeywords: function () {
+                let raw = localStorage.getItem('keywords')
+                if (raw) {
+                    try {
+                        let keywords = JSON.parse(raw), arr = []
+                        for (let key in keywords) {
+                            if (keywords.hasOwnProperty(key)) {
+                                arr.push(keywords[key].time)
+                                keywords[key].text = key
+                                this.tmpObj[keywords[key].time] = keywords[key]
+                            }
+                        }
+                        arr.sort()
+                        arr.reverse()
+                        return arr.slice(0, 5)
+                    } catch (e) {
+                        console.error(e.message)
+                        return []
+                    }
+                }
+                return []
+            }
+        },
+        methods: {
+            searchOnFocus: function (e) {
+                this.show = true;
+                this.isFocus = true;
+                const urlParams = new URLSearchParams(window.location.search);
+                const search = urlParams.get('search');
+                const page = urlParams.get('p');
+                if (!search && !page) window.scrollTo(0, 250)
+            },
+            searchOnBlur: function (e) {
+                this.isFocus = false
+            },
+            hideSearch: function () {
+                if (!this.isFocus) {
+                    this.show = false;
+                }
+            },
+            searchSubmit: function () {
+                console.log('[searchSubmit] Submitting search - searchBy:', this.searchBy, 'keywords:', this.keywords);
+                if (this.keywords !== '') this.saveKeyword()
+                const searchUrl = `index.php?${this.searchBy}=${encodeURIComponent(this.keywords)}&search=search`;
+                console.log('[searchSubmit] Redirecting to:', searchUrl);
+                window.location.href = searchUrl;
+            },
+            saveKeyword: function () {
+                if (this.keywords && this.keywords.trim() !== '') {
+                    let raw = localStorage.getItem('keywords')
+                    let keywords = {}
+                    if (raw) {
+                        try {
+                            keywords = JSON.parse(raw)
+                        } catch (e) {
+                            keywords = {}
+                        }
+                    }
+                    keywords[this.keywords] = {
+                        text: this.keywords,
+                        searchBy: this.searchBy,
+                        time: Date.now()
+                    }
+                    localStorage.setItem('keywords', JSON.stringify(keywords))
+                }
+            }
+        }
+    });
 }

@@ -29,7 +29,7 @@ $main_menus = [
   ]
 ];
 ?>
-<nav class="navbar navbar-expand-lg navbar-dark bg-transparent">
+<nav class="navbar navbar-expand-lg navbar-dark navbar-glass navbar-sticky">
     <a class="navbar-brand inline-flex items-center" href="index.php">
         <?php
         if(isset($sysconf['logo_image']) && $sysconf['logo_image'] != '' && $imagesDisk->isExists($path = 'default/'.$sysconf['logo_image'])){
