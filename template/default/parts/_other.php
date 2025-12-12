@@ -19,7 +19,7 @@
       <div class="row align-items-center hero-content pt-5">
         <div class="col-lg-6">
           <p class="eyebrow text-light mb-2"><?= __('Library Section'); ?></p>
-          <h1 class="display-5 font-weight-semibold mb-3"><?= $page_title; ?></h1>
+          <h3 class="font-weight-semibold text-white mb-3"><?= $page_title; ?></h3>
           <p class="lead text-light opacity-80 mb-0"><?= __('Informasi dan layanan perpustakaan dalam tampilan yang lebih bersih dan modern.'); ?></p>
         </div>
         <div class="col-lg-6 mt-4 mt-lg-0">

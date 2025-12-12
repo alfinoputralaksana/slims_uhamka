@@ -2743,23 +2743,30 @@ button,
 }
 
 .search-icon-pill-elegant {
-    width: 48px;
-    height: 48px;
+    width: 40px;
+    height: 40px;
     border-radius: 999px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-    color: #ffffff;
-    box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-    margin-right: 8px;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    background: transparent;
+    color: #2f5aff;
+    box-shadow: none;
+    margin: 0 0 0 8px;
+    transition: none;
     flex-shrink: 0;
+    padding: 0;
+}
+
+.search-icon-pill-elegant img {
+    display: block;
+    width: 22px;
+    height: 22px;
 }
 
 .search-icon-pill-elegant:hover {
-    transform: scale(1.05);
-    box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    transform: none;
+    box-shadow: none;
 }
 
 .input-transparent-elegant {
@@ -2882,45 +2889,58 @@ button,
     }
     
     .search-input-wrapper-elegant {
-        flex-wrap: wrap;
-        min-height: auto;
-        padding: 8px;
-        gap: 8px;
-    }
-    
-    .search-buttons-group {
-        width: 100%;
-        margin-top: 8px;
-    }
-    
-    .btn-primary-elegant,
-    .btn-secondary-elegant {
-        flex: 1;
-        min-height: 52px;
-        font-size: 14px;
-        padding: 12px 20px;
-    }
-    
-    .btn-icon-advanced {
-        width: 44px;
-        height: 44px;
-        font-size: 16px;
+        flex-wrap: nowrap;
+        align-items: center;
+        min-height: 56px;
+        padding: 8px 10px;
+        gap: 6px;
+        border-radius: 18px;
     }
     
     .search-icon-pill-elegant {
-        width: 44px;
-        height: 44px;
+        width: 36px;
+        height: 36px;
+        margin: 0 6px 0 4px;
+    }
+    
+    .search-icon-pill-elegant img {
+        width: 20px;
+        height: 20px;
     }
     
     .input-transparent-elegant {
         font-size: 15px;
-        padding: 0 8px;
+        padding: 0 6px;
+        min-width: 0;
+        flex: 1;
+    }
+    
+    .search-buttons-group {
+        width: auto;
+        margin-top: 0;
+        gap: 6px;
+    }
+    
+    .btn-primary-elegant,
+    .btn-secondary-elegant {
+        flex: 0 0 auto;
+        min-height: 48px;
+        font-size: 14px;
+        padding: 10px 16px;
+    }
+    
+    .btn-icon-advanced {
+        width: 40px;
+        height: 40px;
+        font-size: 16px;
     }
 }
 
 @media (max-width: 576px) {
     .search-shell-modern-elegant {
-        padding: 24px 20px;
+        padding: 20px 16px;
+        border-radius: 18px;
+        box-shadow: 0 14px 34px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(255, 255, 255, 0.45) inset;
     }
     
     .smart-search-head-elegant {
@@ -2934,19 +2954,60 @@ button,
     }
     
     .search-input-wrapper-elegant {
-        padding: 6px;
+        padding: 6px 8px;
+        gap: 6px;
+        min-height: 52px;
+        border-radius: 16px;
+    }
+    
+    .search-icon-pill-elegant {
+        width: 34px;
+        height: 34px;
+        margin: 0 4px 0 2px;
+    }
+    
+    .search-icon-pill-elegant img {
+        width: 18px;
+        height: 18px;
+    }
+    
+    .search-buttons-group {
+        gap: 6px;
+        width: auto;
     }
     
     .btn-primary-elegant,
     .btn-secondary-elegant {
         font-size: 13px;
-        padding: 10px 16px;
-        min-height: 48px;
+        padding: 10px 14px;
+        min-height: 44px;
     }
     
     .btn-icon-advanced {
-        width: 40px;
-        height: 40px;
-        font-size: 15px;
+        width: 34px;
+        height: 34px;
+        font-size: 14px;
     }
+}
+
+/* Hide debug box on front-end pages */
+details.debug {
+    display: none !important;
+}
+
+/* Prevent long collection labels from overflowing cards */
+.card .badge.badge-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: normal;
+    word-break: break-word;
+    text-align: center;
+    max-width: 100%;
+    line-height: 1.2;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    line-clamp: 2;
 }

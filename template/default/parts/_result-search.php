@@ -67,7 +67,6 @@
                 </div>
                 <div class="wrapper">
                     <?php
-                    if (ENVIRONMENT == 'development' && !empty($engine->getError())) echo '<div class="alert alert-danger mt-2 text-center">' . $engine->getError() . '</div>';
                     // catch empty list
                     if (trim(strip_tags($main_content)) === '') {
                         echo '<div class="d-flex justify-content-center border-t">

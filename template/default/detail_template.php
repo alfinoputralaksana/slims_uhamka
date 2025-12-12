@@ -34,25 +34,25 @@ $setBookmarked = trim(isset($_SESSION['bookmark'][$biblio_id]) ? 'bg-success tex
         <div class="flex-1 p-0 px-md-4">
             <p class="lead"><i class="fas fa-bookmark text-green"></i> <?= $gmd_name; ?></p>
             <?php $back_ref = isset($_SERVER['HTTP_REFERER']) ? trim($_SERVER['HTTP_REFERER']) : ''; ?>
-            <div class="d-flex justify-content-between align-items-start">
-                <div>
-                    <blockquote class="blockquote">
+            <div class="d-flex justify-content-between align-items-start flex-wrap">
+                <div class="mr-3">
+                    <blockquote class="blockquote mb-0">
                         <h4 class="mb-2"><?= $title; ?></h4>
                         <footer class="blockquote-footer"><?= str_replace("<br />", '; ', $authors); ?></footer>
                     </blockquote>
                 </div>
-                <div class="text-right ml-3">
-                    <?php if ($back_ref): ?>
-                        <a href="<?= htmlspecialchars($back_ref) ?>" class="btn btn-outline-secondary mb-3">&larr; <?= __('Kembali') ?></a>
-                    <?php else: ?>
-                        <button type="button" onclick="history.back()" class="btn btn-outline-secondary mb-3">&larr; <?= __('Kembali') ?></button>
-                    <?php endif; ?>
-                </div>
             </div>
-            <blockquote class="blockquote">
-                <h4 class="mb-2"><?= $title; ?></h4>
-                <footer class="blockquote-footer"><?= str_replace("<br />", '; ', $authors); ?></footer>
-            </blockquote>
+            <div class="text-right mt-2 mb-3">
+                <?php if ($back_ref): ?>
+                    <a href="<?= htmlspecialchars($back_ref) ?>" class="btn btn-outline-primary d-inline-flex align-items-center">
+                        <span class="mr-2">&larr;</span> <?= __('Kembali') ?>
+                    </a>
+                <?php else: ?>
+                    <button type="button" onclick="history.back()" class="btn btn-outline-primary d-inline-flex align-items-center">
+                        <span class="mr-2">&larr;</span> <?= __('Kembali') ?>
+                    </button>
+                <?php endif; ?>
+            </div>
             <hr>
             <p class="text-grey-darker">
               <?= $notes ? $notes : '<i>'.__('Description Not Available').'</i>'; ?>
